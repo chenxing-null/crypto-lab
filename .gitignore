@@ -1,0 +1,60 @@
+# ---- 构建产物 ----
+*.exe
+*.dll
+*.lib
+*.exp
+*.obj
+*.o
+*.pdb
+*.ilk
+*.idb
+*.res
+x64/
+Debug/
+Release/
+build/
+out/
+
+# ---- IDE ----
+.vs/
+.vscode/
+*.vcxproj.user
+*.suo
+*.user
+
+# ---- 课程材料 / 生成文档（不上传） ----
+课件/
+第*讲*/
+*.pptx
+*.ppt
+*.pdf
+*.docx
+*.doc
+*.zip
+*.rar
+*.7z
+
+# ---- 数据/临时 ----
+tmp/
+temp/
+*.bin
+*.enc
+*.log
+
+# ---- 密钥（绝不入库） ----
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+*.pub
+
+# ---- 系统 ----
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# ---- Python ----
+__pycache__/
+*.pyc
