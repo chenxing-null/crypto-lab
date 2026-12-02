@@ -21,6 +21,7 @@
 | 05 | [SM4 的 AES-NI 实现](05-sm4-aesni/README.md) | 同构映射、AES-NI、8 块流水 | ✅ 完成 |
 | 06 | [RSA 与蒙哥马利模幂](06-rsa-montgomery/README.md) | CRT、窗口法、双线程、Provider | ✅ 完成 |
 | 07 | [SHA-NI 加速 SHA-256](07-sha256-ni/README.md) | SHA 扩展指令、Digest Provider | ✅ 完成 |
+| 08 | [TLS 1.3 自研 Provider](08-tls-provider/README.md) | Provider 注入、AES-GCM、完整性校验 | ✅ 完成 |
 
 ## 与 OpenSSL 的对比
 

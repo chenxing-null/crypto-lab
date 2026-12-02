@@ -21,6 +21,7 @@ Every experiment includes compilable source, a lab report, raw data and charts; 
 | 05 | [SM4 with AES-NI](05-sm4-aesni/README.en.md) | Isomorphic S-box, AES-NI, 8-block pipeline | ✅ done |
 | 06 | [RSA with Montgomery arithmetic](06-rsa-montgomery/README.en.md) | CRT, windowing, two threads, Provider | ✅ done |
 | 07 | [SHA-256 with SHA-NI](07-sha256-ni/README.en.md) | SHA extensions, digest Provider | ✅ done |
+| 08 | [Custom primitives in TLS 1.3](08-tls-provider/README.en.md) | Provider injection, AES-GCM, integrity | ✅ done |
 
 ## Comparison with OpenSSL
 
