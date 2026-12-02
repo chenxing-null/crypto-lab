@@ -1,5 +1,7 @@
 # 实验一 AES-128-CTR：OpenSSL 3 Provider 化 + `openssl speed` 测试方案
 
+**简体中文** | [English](README.en.md)
+
 ## 1. 思路
 
 原始做法是在 `main()` 里用 `chrono` 圈住一次"读文件 → 加密整个文件 → 写文件"来测时间，问题有三：

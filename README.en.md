@@ -1,0 +1,60 @@
+# crypto-lab
+
+[简体中文](README.md) | **English**
+
+Coursework and study notes for *Cryptographic Engineering*. Every experiment includes compilable source, a lab report, raw data and charts; some experiments also ship an OpenSSL 3 Provider harness for standardised benchmarking.
+
+## Progress
+
+| # | Experiment | Key techniques | Status |
+|---|------------|----------------|--------|
+| 01 | [AES-128-CTR optimisation](experiments/01-aes-ctr/README.en.md) | OpenMP, AES-NI, Provider-based benchmarking | ✅ done |
+| 02 | DES-CBC with T-tables | T-table precomputation, timing side channel | ⬜ pending |
+| 03 | AES-128-ECB bit-slicing | Boolean-gate S-box, constant time | ⬜ pending |
+| 04 | AES-ECB on GPU | CUDA, shared memory, grid tiling | ⬜ pending |
+| 05 | SM4 with AES-NI | GF(2⁸) isomorphism, instruction-level parallelism | ⬜ pending |
+| 06 | RSA-2048 with Montgomery | CIOS multiplication, Montgomery ladder | ⬜ pending |
+| 07 | SHA-256 with SHA-NI | Merkle–Damgård, SHA extensions | ⬜ pending |
+
+## Layout
+
+```
+crypto-lab/
+├─ experiments/
+│  ├─ 01-aes-ctr/
+│  │  ├─ src/            6 implementations (baseline / OpenMP / AES-NI / combined / OpenSSL)
+│  │  ├─ provider/       OpenSSL 3 Provider harness (build, self-test, benchmark)
+│  │  ├─ data/           raw measurements and plotting scripts
+│  │  ├─ report/         lab report
+│  │  └─ docs/images/    charts
+│  └─ ...
+├─ notes/                course notes (to be added)
+└─ tools/                shared scripts (to be added)
+```
+
+## Environment
+
+- Windows 11
+- MSYS2 UCRT64: gcc 14, OpenSSL 3.4.1
+- Visual Studio 2022 / CUDA 12.6 (some experiments)
+- Python 3.12 for plotting (`matplotlib`, `openpyxl`)
+
+## Quick start
+
+Experiment 1:
+
+```powershell
+# build the baseline
+g++ -O3 src/AES-128-CTR.cpp -o aes.exe
+
+# provider-based benchmark
+cd experiments/01-aes-ctr/provider
+.\build.ps1
+$env:OPENSSL_MODULES = $PWD
+.\selftest.exe
+.\run_speed.ps1
+```
+
+## Notes
+
+Personal study repository. The code is my own coursework implementation; course slides, textbooks and reference materials are not included.

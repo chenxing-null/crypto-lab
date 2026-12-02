@@ -1,32 +1,60 @@
 # crypto-lab
 
-《密码工程》课程实验与学习笔记。
+**简体中文** | [English](README.en.md)
 
-> 状态：仓库初始化中，目录结构与内容会随整理逐步补充。
+《密码工程》课程实验与学习记录。每个实验都包含：可编译的源码、实验报告、原始数据与图表；部分实验附有 OpenSSL 3 Provider 化的测试脚手架。
 
-## 计划结构
+## 实验进度
+
+| # | 实验 | 关键技术 | 状态 |
+|---|------|----------|------|
+| 01 | [AES-128-CTR 优化](experiments/01-aes-ctr/README.md) | OpenMP、AES-NI、Provider 基准测试 | ✅ 完成 |
+| 02 | DES-CBC T 表法 | T 表预计算、计时侧信道 | ⬜ 待整理 |
+| 03 | AES-128-ECB 比特切片 | 布尔门电路 S 盒、常数时间 | ⬜ 待整理 |
+| 04 | AES-ECB GPU 实现 | CUDA、共享内存、网格划分 | ⬜ 待整理 |
+| 05 | SM4 + AES-NI | GF(2⁸) 同构映射、指令级并行 | ⬜ 待整理 |
+| 06 | RSA-2048 蒙哥马利 | CIOS 模乘、蒙哥马利阶梯 | ⬜ 待整理 |
+| 07 | SHA-256 + SHA-NI | MD 结构、SHA 扩展指令 | ⬜ 待整理 |
+
+## 目录结构
 
 ```
 crypto-lab/
-├─ experiments/          # 课程实验
-│  ├─ 01-aes-ctr/        # AES-128-CTR：OpenMP / AES-NI 优化
-│  ├─ 02-des-cbc/        # DES-CBC：T 表法与计时侧信道
-│  ├─ 03-aes-bit-sliced/ # AES-ECB：比特切片实现
-│  ├─ 04-aes-gpu/        # AES-ECB：CUDA 实现
-│  ├─ 05-sm4-aesni/      # SM4：基于 AES-NI 的加速
-│  ├─ 06-rsa-montgomery/ # RSA-2048：蒙哥马利算法
-│  └─ 07-sha256-shani/   # SHA-256：SHA-NI 加速
-├─ notes/                # 课程笔记与阅读记录
-└─ tools/                # 通用脚本（构建、测试、画图）
+├─ experiments/
+│  ├─ 01-aes-ctr/
+│  │  ├─ src/            6 个实现（基准 / OpenMP / AES-NI / 组合 / OpenSSL 对照）
+│  │  ├─ provider/       OpenSSL 3 Provider 脚手架（构建、自检、基准）
+│  │  ├─ data/           原始数据与绘图脚本
+│  │  ├─ report/         实验报告
+│  │  └─ docs/images/    图表
+│  └─ ...
+├─ notes/                课程笔记（后续补充）
+└─ tools/                通用脚本（后续补充）
 ```
 
 ## 环境
 
 - Windows 11
-- MSYS2 UCRT64：gcc、OpenSSL 3.4.1
+- MSYS2 UCRT64：gcc 14、OpenSSL 3.4.1
 - Visual Studio 2022 / CUDA 12.6（部分实验）
-- Python 3.12（绘图）
+- Python 3.12（绘图，需 `matplotlib`、`openpyxl`）
+
+## 快速开始
+
+以实验一为例：
+
+```powershell
+# 编译基准实现
+g++ -O3 src/AES-128-CTR.cpp -o aes.exe
+
+# Provider 基准测试
+cd experiments/01-aes-ctr/provider
+.\build.ps1
+$env:OPENSSL_MODULES = $PWD
+.\selftest.exe
+.\run_speed.ps1
+```
 
 ## 说明
 
-本仓库为个人学习记录，代码为课程作业的个人实现，不含课程课件与教材。
+本仓库为个人学习记录，代码为课程作业的个人实现；不包含课程课件、教材与参考资料。
