@@ -15,6 +15,7 @@
 | 01 | [Needham-Schroeder 公钥协议](01-needham-schroeder-proverif/README.md) | 形式化验证 | ProVerif 分析、中间人攻击、认证与机密性 | ✅ 完成 |
 | 02 | [TLS 握手](02-tls-handshake-proverif/README.md) | 形式化验证 | 中间人攻击、双向认证、前向保密、RoR | ✅ 完成 |
 | 03 | [DH / ECDH 密钥协商](03-dh-ecdh-openssl/README.md) | 实现 | OpenSSL C++、Rust、Socket、TLS 1.3 | ✅ 完成 |
+| 04 | [RSA-FDH 签名](04-rsa-fdh-signature/README.md) | 实现 | OpenSSL C++、Python、Socket、盲签名 | ✅ 完成 |
 
 ## 环境准备
 
