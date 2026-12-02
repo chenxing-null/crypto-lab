@@ -30,7 +30,7 @@ Concretely:
 - Reference: OpenSSL 3.4.1 — DES lives in the **legacy provider**
 - Machine: 16 logical cores
 
-> OpenSSL 3's default provider no longer ships DES-CBC, so both the reference and the harness explicitly load the legacy provider.
+> OpenSSL 3's default provider no longer ships DES-CBC, so both the reference and the adapter layer explicitly load the legacy provider.
 
 ## 4. Implementation and layout
 
@@ -56,7 +56,7 @@ g++ -O3 src/DES-CBC.cpp -o des_cbc.exe
 
 Load the whole file, wrap CBC encryption in `chrono`, print elapsed time. Key/iv generation and T-table precomputation are excluded.
 
-### 5.2 Provider + legacy-provider harness
+### 5.2 Provider + legacy-provider adapter layer
 
 The four self-written variants are packaged as a Provider (`DES-CBC-SW`, `-T`, `-TPRO`, `-FINAL`); CBC chaining and PKCS#7 padding live in the wrapper. The reference comes from the **legacy provider**:
 
@@ -190,7 +190,7 @@ With the same key, merely changing the fill byte moves the time between 27 and 4
 | Content | Location |
 |---|---|
 | Five implementations | [`../src/`](../src/) |
-| Provider harness (with legacy-provider reference) | [`../provider/`](../provider/README.en.md) |
+| Provider adapter layer (with legacy-provider reference) | [`../provider/`](../provider/README.en.md) |
 | Raw measurements (T-table / side channel) | [`../data/data.xlsx`](../data/data.xlsx) |
 | Plotting scripts | [`../data/data_analysis_1.py`](../data/data_analysis_1.py), [`../data/data_analysis_2.py`](../data/data_analysis_2.py) |
 | Overview chart script | [`../data/plot_summary.py`](../data/plot_summary.py) |

@@ -3,14 +3,17 @@
 **简体中文** | [English](README.en.md)
 
 > 课程：密码工程（Cryptographic Engineering）
+>
 > 返回：[crypto-lab](../../README.md)
 
-每个实验包含可编译源码、实验报告、原始数据与图表；多数实验附带 OpenSSL 3 Provider 脚手架，用于统一验证与基准测试。
+该课程的实验是投入心血非常多的一个课程，在这个过程中学习到了很多密码学软件实现的知识和技能，由于在前期学习的过程中，并没有了解过openssl的provider机制，性能对比主要靠测试CPU的运行之间来裁定，此后在完成创新实验的时候了解到了openssl的该机制，在AI的辅助下完成了该功能的集成，进一步优化了实验测量结果。
+
+每个实验包含可编译源码、实验报告、原始数据与图表；多数实验附带 OpenSSL 3 Provider 适配层，用于统一验证与基准测试。
 
 ## 实验进度
 
 | # | 实验 | 关键技术 | 状态 |
-|---|------|----------|------|
+|:---|:---|:---|:---|
 | 01 | [AES-128-CTR 优化](01-aes-ctr/README.md) | OpenMP、AES-NI、Provider 基准测试 | ✅ 完成 |
 | 02 | [DES-CBC T 表法](02-des-cbc/README.md) | T 表预计算、计时侧信道 | ✅ 完成 |
 | 03 | [AES-128-ECB 比特切片](03-aes-bitsliced/README.md) | 布尔门电路 S 盒、常数时间 | ✅ 完成 |

@@ -25,7 +25,7 @@ Implement DES-CBC in C++, speed it up by fusing the S-boxes and P permutation in
 g++ -O3 src/DES-T.cpp -o des_t.exe
 ```
 
-Provider harness (with legacy-provider reference):
+Provider adapter layer (with legacy-provider reference):
 
 ```powershell
 cd provider

@@ -30,7 +30,7 @@
 - 对照实现：OpenSSL 3.4.1（DES 位于 **legacy provider**）
 - 机器：16 逻辑核
 
-> OpenSSL 3 的 default provider 已不再提供 DES-CBC，需要显式加载 legacy provider；本实验的对照与脚手架均基于这一点。
+> OpenSSL 3 的 default provider 已不再提供 DES-CBC，需要显式加载 legacy provider；本实验的对照与适配层均基于这一点。
 
 ## 4. 实现与文件结构
 
@@ -56,7 +56,7 @@ g++ -O3 src/DES-CBC.cpp -o des_cbc.exe
 
 读入整个文件 → `chrono` 圈住 CBC 加密 → 输出耗时。计时不含 key/iv 生成与 T 表预计算。
 
-### 5.2 Provider + legacy provider 脚手架
+### 5.2 Provider + legacy Provider 适配层
 
 把 4 个自研实现包装成 Provider（算法名 `DES-CBC-SW` / `-T` / `-TPRO` / `-FINAL`），CBC 链式与 PKCS#7 填充在包装层完成；参照实现从 **legacy provider** 取得：
 
@@ -190,7 +190,7 @@ DES-CBC 的 T 表法虽然快，但每轮查表的表项索引由密钥与数据
 | 内容 | 位置 |
 |---|---|
 | 5 个实现 | [`../src/`](../src/) |
-| Provider 脚手架（含 legacy provider 参照） | [`../provider/`](../provider/README.md) |
+| Provider 适配层（含 legacy provider 参照） | [`../provider/`](../provider/README.md) |
 | 原始数据（T 表法 / 侧信道） | [`../data/data.xlsx`](../data/data.xlsx) |
 | 数据绘图脚本 | [`../data/data_analysis_1.py`](../data/data_analysis_1.py)、[`../data/data_analysis_2.py`](../data/data_analysis_2.py) |
 | 总览图脚本 | [`../data/plot_summary.py`](../data/plot_summary.py) |

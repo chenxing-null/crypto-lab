@@ -1,4 +1,4 @@
-# Experiment 2 DES-CBC: Provider harness with a legacy-provider reference
+# Experiment 2 DES-CBC: Provider adapter layer with a legacy-provider reference
 
 [简体中文](README.md) | **English**
 

@@ -217,7 +217,7 @@ Cppcheck 12.8 was run over every `.cpp`. The main warnings concerned uninitialis
 | Content | Location |
 |---|---|
 | Six implementations | [`../src/`](../src/) |
-| Provider harness and tests | [`../provider/`](../provider/README.en.md) |
+| Provider adapter layer and tests | [`../provider/`](../provider/README.en.md) |
 | Raw measurements (5 worksheets) | [`../data/data.xlsx`](../data/data.xlsx) |
 | Plotting scripts | [`../data/data_analysis.py`](../data/data_analysis.py), [`../data/data_analysis_pro.py`](../data/data_analysis_pro.py) |
 | Overview chart script | [`../data/plot_summary.py`](../data/plot_summary.py) |

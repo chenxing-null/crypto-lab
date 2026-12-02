@@ -25,7 +25,7 @@
 g++ -O3 src/DES-T.cpp -o des_t.exe
 ```
 
-Provider 脚手架（含 legacy provider 参照）：
+Provider 适配层（含 legacy provider 参照）：
 
 ```powershell
 cd provider

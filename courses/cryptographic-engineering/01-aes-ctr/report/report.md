@@ -219,7 +219,7 @@ openssl speed -elapsed -provider default -provider aesctr_ni -evp AES-128-CTR-NI
 | 内容 | 位置 |
 |---|---|
 | 6 个实现 | [`../src/`](../src/) |
-| Provider 脚手架与测试 | [`../provider/`](../provider/README.md) |
+| Provider 适配层与测试 | [`../provider/`](../provider/README.md) |
 | 原始实验数据（5 个工作表） | [`../data/data.xlsx`](../data/data.xlsx) |
 | 数据绘图脚本 | [`../data/data_analysis.py`](../data/data_analysis.py)、[`../data/data_analysis_pro.py`](../data/data_analysis_pro.py) |
 | 本报告总览图脚本 | [`../data/plot_summary.py`](../data/plot_summary.py) |

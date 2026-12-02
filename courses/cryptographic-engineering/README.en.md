@@ -5,7 +5,7 @@
 > Course: Cryptographic Engineering
 > Back to: [crypto-lab](../../README.en.md)
 
-Every experiment ships compilable source, a lab report, raw measurements and charts; most also provide an OpenSSL 3 Provider harness for standardised verification and benchmarking.
+Every experiment ships compilable source, a lab report, raw measurements and charts; most also provide an OpenSSL 3 Provider adapter layer for standardised verification and benchmarking.
 
 ## Progress
 

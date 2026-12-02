@@ -1,4 +1,4 @@
-# 实验二 DES-CBC：Provider 脚手架与 legacy provider 参照
+# 实验二 DES-CBC：Provider 适配层与 legacy provider 参照
 
 **简体中文** | [English](README.en.md)
 
