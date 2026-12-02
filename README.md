@@ -29,7 +29,7 @@ crypto-lab/
 │  │  ├─ 06-rsa-montgomery/
 │  │  ├─ 07-sha256-ni/
 │  │  └─ 08-tls-provider/
-│  └─ protocol-analysis-design/      密码协议分析与设计（实验 01–05）
+│  └─ protocol-analysis-design/      密码协议分析与设计（实验 01–06）
 ├─ README.md
 ├─ README.en.md
 ├─ requirements.txt

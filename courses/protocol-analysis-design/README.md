@@ -17,6 +17,7 @@
 | 03 | [DH / ECDH 密钥协商](03-dh-ecdh-openssl/README.md) | 实现 | OpenSSL C++、Rust、Socket、TLS 1.3 | ✅ 完成 |
 | 04 | [RSA-FDH 签名](04-rsa-fdh-signature/README.md) | 实现 | OpenSSL C++、Python、Socket、盲签名 | ✅ 完成 |
 | 05 | [PBC 可链接环签名](05-pbc-linkable-ring-signature/README.md) | 实现 | PBC C、pypbc、BBS04 群签名 | ✅ 完成 |
+| 06 | [态势感知流量分析](06-traffic-analysis/README.md) | 分析 | scapy 探针、pandas 四视图、Nmap TLS 扫描 | ✅ 完成 |
 
 ## 环境准备
 

@@ -68,3 +68,6 @@ __pycache__/
 bin/
 *.exp
 *.lib
+
+# experiment 6 generated capture data
+courses/protocol-analysis-design/06-traffic-analysis/data/*.csv
