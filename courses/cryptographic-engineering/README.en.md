@@ -33,6 +33,7 @@ After a like-for-like check on this machine (i5-12500H, OpenSSL 3.4.1; EVP/Provi
 | 01 same, 16-thread split | 18.3 GB/s (1 GB) | 15.3 GB/s | ~1.2× (like-for-like) |
 
 The remaining experiments do not beat OpenSSL: SHA-256 (SHA-NI) is on par (1934 vs 1921 MB/s); RSA (0.68 vs 0.445 ms/op) and GPU AES (10.3 vs 12.7 GB/s) are slower. DES-CBC measured 102.6 vs 90.0 MB/s at program level, but the EVP comparison gives 71.8 vs 93.9 MB/s, so the advantage did not reproduce and is not counted.
+
 ## Experiment layout
 
 Every experiment uses the same layout:
