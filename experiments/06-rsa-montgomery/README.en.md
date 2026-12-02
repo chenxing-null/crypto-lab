@@ -42,6 +42,17 @@ So: **exponentiation itself is serial; what can be parallelised is multiple expo
 | CRT + 5-bit sliding window + two threads | 0.68 | **5.15×** |
 | OpenSSL `BN_mod_exp` (no CRT) | 1.46 | 2.40× |
 
+## Comparison with OpenSSL RSA-2048
+
+| Implementation | ms/op | vs OpenSSL |
+|---|---:|---:|
+| OpenSSL RSA-2048 (EVP_PKEY, no padding) | 0.445 | 1× |
+| our baseline | 3.50 | 7.9× slower |
+| our CRT + sliding window + two threads | 0.68 | 1.53× slower |
+| our provider CRT | 0.84 | 1.89× slower |
+
+> `openssl speed rsa2048` cross-check: 6512 private signs / 3.02 s ≈ 0.464 ms/op, consistent with the table. OpenSSL uses CRT plus assembly (ADX/BMI2); after optimisation the gap shrinks from 7.9× to about 1.5×.
+
 ## Provider
 
 RSA is an asymmetric primitive; exposing it through an OpenSSL provider needs keymgmt + asym_cipher. Here the modular exponentiation primitive is exposed through the **KDF interface** as `MONT-MODEXP` for EVP-level calling and benchmarking (see [`provider/`](provider/README.en.md)):

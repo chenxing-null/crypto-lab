@@ -108,6 +108,17 @@ Analysis:
 6. dedicated squaring halves the multiplications but per-term carry propagation costs more (0.96 ms, slower than 0.90 ms when squaring via multiplication), so it is not enabled — a real squaring optimisation needs Comba/assembly;
 7. this machine (i5-12500H) has ADX/BMI2 but **no AVX-512 IFMA**, so the IFMA route does not apply; an ADX assembly rewrite is left as future work.
 
+### 6.1 Comparison with OpenSSL RSA-2048
+
+| Implementation | ms/op | vs OpenSSL |
+|---|---:|---:|
+| OpenSSL RSA-2048 (EVP_PKEY, no padding) | 0.445 | 1× |
+| our baseline | 3.50 | 7.9× slower |
+| our CRT + sliding window + two threads | 0.68 | 1.53× slower |
+| our provider CRT | 0.84 | 1.89× slower |
+
+`openssl speed rsa2048` cross-check: 6512 private signs / 3.02 s ≈ 0.464 ms/op, consistent with the table. OpenSSL's RSA uses CRT plus hand-written assembly (ADX/BMI2); after CRT, windowing and parallelism the gap shrinks from 7.9× to about 1.5×. The remainder comes from assembly-level big-number multiplication and finer windows/precomputation.
+
 ## 7. On parallelisation
 
 - **one exponentiation cannot be parallelised internally**: each square-and-multiply step depends on the previous one, so the squaring chain is strictly serial;
@@ -127,7 +138,7 @@ Analysis:
 ## 9. Conclusions
 
 1. The original bottleneck is "2048-bit d directly + no CRT + no window";
-2. CRT + window + two threads reduce the private operation from 3.50 ms to 0.68 ms, about **5.15×**;
+2. CRT + window + two threads reduce the private operation from 3.50 ms to 0.68 ms, about **5.15×**, shrinking the gap to OpenSSL RSA-2048 (0.445 ms) from 7.9× to about 1.5×;
 3. exponentiation itself is serial; the parallelisable part is the two CRT exponentiations or multiple messages;
 4. the provider exposes the modexp primitive through KDF; plain mode matches OpenSSL BN and CRT mode runs at 0.84 ms/op.
 

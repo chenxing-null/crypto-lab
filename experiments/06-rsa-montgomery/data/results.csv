@@ -7,3 +7,4 @@ crt_slide_mt,0.68,1024-bit CRT / sliding window 5 / 2 threads
 openssl_bn_mod_exp,1.46,OpenSSL BN_mod_exp (no CRT)
 provider_plain,3.55,provider KDF plain modpow
 provider_crt,0.84,provider KDF CRT mode
+openssl_rsa2048,0.445,OpenSSL EVP_PKEY RSA-2048 private op (no padding)

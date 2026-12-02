@@ -42,6 +42,17 @@
 | CRT + 5 位滑动窗口 + 双线程 | 0.68 | **5.15×** |
 | OpenSSL `BN_mod_exp`（无 CRT） | 1.46 | 2.40× |
 
+## 与 OpenSSL RSA-2048 的对比
+
+| 实现 | ms/op | 相对 OpenSSL |
+|---|---:|---:|
+| OpenSSL RSA-2048（EVP_PKEY，无填充） | 0.445 | 1× |
+| 本实现 baseline | 3.50 | 7.9× 慢 |
+| 本实现 CRT + 滑窗 + 双线程 | 0.68 | 1.53× 慢 |
+| 本实现 provider CRT | 0.84 | 1.89× 慢 |
+
+> `openssl speed rsa2048` 交叉验证：6512 次私钥签名 / 3.02 s ≈ 0.464 ms/op，与上表一致。OpenSSL 用 CRT + 汇编（ADX/BMI2）实现，经过优化后本实现与它的差距从 7.9 倍缩小到约 1.5 倍。
+
 ## Provider
 
 RSA 属非对称原语，OpenSSL provider 需要 keymgmt + asym_cipher；这里用 **KDF 接口**把模幂原语暴露为 `MONT-MODEXP`，供 EVP 统一调用与基准（详见 [`provider/`](provider/README.md)）：

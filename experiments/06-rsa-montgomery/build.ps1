@@ -18,7 +18,11 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'build failed: modexp_check.c' }
     Pop-Location
 
-    Get-ChildItem rsa_mont.exe, provider\modexp_prov.dll, provider\modexp_check.exe |
+    Write-Host 'gcc bench\openssl_rsa.c'
+    & gcc -O2 -o bench\openssl_rsa.exe bench\openssl_rsa.c -I"$OpenSSL\include" -L"$OpenSSL\lib" -lcrypto
+    if ($LASTEXITCODE -ne 0) { throw 'build failed: openssl_rsa.c' }
+
+    Get-ChildItem rsa_mont.exe, provider\modexp_prov.dll, provider\modexp_check.exe, bench\openssl_rsa.exe |
         Select-Object Name, Length | Format-Table -AutoSize
     Write-Host 'build finished'
 }
