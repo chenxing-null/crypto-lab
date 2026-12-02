@@ -20,15 +20,18 @@ My ability is limited and the code and project structure are not as polished as 
 ```
 crypto-lab/
 ├─ courses/
-│  ├─ cryptographic-engineering/     experiments 01–07
+│  ├─ cryptographic-engineering/     experiments 01–08
 │  │  ├─ 01-aes-ctr/
 │  │  ├─ 02-des-cbc/
 │  │  ├─ 03-aes-bitsliced/
 │  │  ├─ 04-aes-gpu/
 │  │  ├─ 05-sm4-aesni/
 │  │  ├─ 06-rsa-montgomery/
-│  │  └─ 07-sha256-ni/
+│  │  ├─ 07-sha256-ni/
+│  │  └─ 08-tls-provider/
 │  └─ protocol-analysis-design/      under construction
+├─ README.md
+├─ README.en.md
 ├─ requirements.txt
 └─ .gitignore
 ```
@@ -36,7 +39,8 @@ crypto-lab/
 ## Environment
 
 - Windows 11
-- MSYS2 UCRT64: gcc 14, OpenSSL 3.4.1
+- MSYS2 UCRT64: gcc 14, OpenSSL 3.4.1 (experiments 01–07)
+- WSL2 Ubuntu 24.04: gcc 13, OpenSSL 3.6.5 (experiment 8)
 - Visual Studio 2022 / CUDA 12.6 (some experiments)
 - Python 3.12 for plotting (dependencies in [`requirements.txt`](requirements.txt))
 
@@ -59,11 +63,20 @@ $env:OPENSSL_MODULES = $PWD
 .\selftest.exe
 ```
 
+Experiment 8 (WSL/Linux):
+
+```bash
+cd courses/cryptographic-engineering/08-tls-provider
+./build.sh
+./verify.sh
+```
+
 ## Conventions
 
-- every experiment contains `src/`, `provider/`, `data/`, `report/`, `docs/images/`, `build.ps1` and `verify.ps1`;
+- every experiment contains source, report, data and charts; most also have `provider/` and build/verify scripts;
+- Windows experiments use PowerShell `build.ps1` / `verify.ps1`, while experiment 8 uses Linux `build.sh` / `verify.sh`;
 - READMEs and reports are bilingual, with a language switcher at the top;
-- verification scripts print `[ OK ]` / `[FAIL]` and finish with an "all passed" summary.
+- Windows verification scripts print `[ OK ]` / `[FAIL]`; experiment 8 prints `verification: ALL PASSED`.
 
 If you cite or otherwise use this project, please credit the author and the source.
 

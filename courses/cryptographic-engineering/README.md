@@ -1,4 +1,4 @@
-# 密码工程：实验 01–07
+# 密码工程：实验 01–08
 
 **简体中文** | [English](README.en.md)
 
@@ -33,11 +33,11 @@
 | 01 AES-128-CTR（AES-NI + 16 线程） | 22.4 GB/s（8 MB） | 10.2 GB/s（单线程） | 约 2.2 倍（线程数不同） |
 | 01 同上，同样 16 线程切分 | 18.3 GB/s（1 GB） | 15.3 GB/s | 约 1.2 倍（同口径） |
 
-其余实验未超过 OpenSSL：SHA-256（SHA-NI）1934 vs 1921 MB/s 基本持平；RSA 0.68 vs 0.445 ms/op、GPU AES 10.3 vs 12.7 GB/s 更慢。DES-CBC 复核后低于 OpenSSL（约 60–65 vs 83 MB/s），不计入。
+其余实验未超过 OpenSSL：SHA-256（SHA-NI）1934 vs 1921 MB/s 基本持平；RSA 0.68 vs 0.445 ms/op、GPU AES 10.3 vs 12.7 GB/s 更慢。DES-CBC 复核后低于 OpenSSL（约 60–65 vs 83 MB/s），不计入；08 的 AES-GCM 约 1.7 GB/s（OpenSSL 6–7 GB/s，0.23–0.27×），TLS 传输约 0.78×，同样未超过。
 
 ## 实验目录结构
 
-每个实验采用同一套布局：
+多数实验采用同一套布局（实验八为 Linux 布局：Provider 位于 `src/optimized/`，使用 `build.sh` / `verify.sh`）：
 
 ```
 01-aes-ctr/
@@ -60,6 +60,14 @@ cd 01-aes-ctr\provider
 $env:OPENSSL_MODULES = $PWD
 .\selftest.exe
 .\run_speed.ps1
+```
+
+实验八（WSL/Linux）：
+
+```bash
+cd 08-tls-provider
+./build.sh
+./verify.sh
 ```
 
 绘图：

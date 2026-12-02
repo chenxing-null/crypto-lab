@@ -1,4 +1,4 @@
-# Cryptographic Engineering: experiments 01–07
+# Cryptographic Engineering: experiments 01–08
 
 [简体中文](README.md) | **English**
 
@@ -33,11 +33,11 @@ After a like-for-like check on this machine (i5-12500H, OpenSSL 3.4.1; EVP/Provi
 | 01 AES-128-CTR (AES-NI, 16 threads) | 22.4 GB/s (8 MB) | 10.2 GB/s (single thread) | ~2.2× (thread count differs) |
 | 01 same, 16-thread split | 18.3 GB/s (1 GB) | 15.3 GB/s | ~1.2× (like-for-like) |
 
-The remaining experiments do not beat OpenSSL: SHA-256 (SHA-NI) is on par (1934 vs 1921 MB/s); RSA (0.68 vs 0.445 ms/op) and GPU AES (10.3 vs 12.7 GB/s) are slower. DES-CBC is below OpenSSL after re-checking (about 60–65 vs 83 MB/s) and is not counted.
+The remaining experiments do not beat OpenSSL: SHA-256 (SHA-NI) is on par (1934 vs 1921 MB/s); RSA (0.68 vs 0.445 ms/op) and GPU AES (10.3 vs 12.7 GB/s) are slower. DES-CBC is below OpenSSL after re-checking (about 60–65 vs 83 MB/s) and is not counted; experiment 8's AES-GCM is about 1.7 GB/s (OpenSSL 6–7 GB/s, 0.23–0.27×) and TLS transfer about 0.78×, also below.
 
 ## Experiment layout
 
-Every experiment uses the same layout:
+Most experiments use the same layout (experiment 8 is Linux-style: the provider lives in `src/optimized/` and uses `build.sh` / `verify.sh`):
 
 ```
 01-aes-ctr/
@@ -60,6 +60,14 @@ cd 01-aes-ctr\provider
 $env:OPENSSL_MODULES = $PWD
 .\selftest.exe
 .\run_speed.ps1
+```
+
+Experiment 8 (WSL/Linux):
+
+```bash
+cd 08-tls-provider
+./build.sh
+./verify.sh
 ```
 
 Plotting:

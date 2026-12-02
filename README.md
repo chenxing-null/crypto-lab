@@ -20,15 +20,18 @@
 ```
 crypto-lab/
 ├─ courses/
-│  ├─ cryptographic-engineering/     密码工程：实验 01–07
+│  ├─ cryptographic-engineering/     密码工程：实验 01–08
 │  │  ├─ 01-aes-ctr/
 │  │  ├─ 02-des-cbc/
 │  │  ├─ 03-aes-bitsliced/
 │  │  ├─ 04-aes-gpu/
 │  │  ├─ 05-sm4-aesni/
 │  │  ├─ 06-rsa-montgomery/
-│  │  └─ 07-sha256-ni/
+│  │  ├─ 07-sha256-ni/
+│  │  └─ 08-tls-provider/
 │  └─ protocol-analysis-design/      密码协议分析与设计（建设中）
+├─ README.md
+├─ README.en.md
 ├─ requirements.txt
 └─ .gitignore
 ```
@@ -36,7 +39,8 @@ crypto-lab/
 ## 环境
 
 - Windows 11
-- MSYS2 UCRT64：gcc 14、OpenSSL 3.4.1
+- MSYS2 UCRT64：gcc 14、OpenSSL 3.4.1（实验 01–07）
+- WSL2 Ubuntu 24.04：gcc 13、OpenSSL 3.6.5（实验八）
 - Visual Studio 2022 / CUDA 12.6（部分实验）
 - Python 3.12（绘图，依赖见 [`requirements.txt`](requirements.txt)）
 
@@ -59,11 +63,20 @@ $env:OPENSSL_MODULES = $PWD
 .\selftest.exe
 ```
 
+实验八（WSL/Linux）：
+
+```bash
+cd courses/cryptographic-engineering/08-tls-provider
+./build.sh
+./verify.sh
+```
+
 ## 约定
 
-- 每个实验包含 `src/`、`provider/`、`data/`、`report/`、`docs/images/`、`build.ps1`、`verify.ps1`；
+- 每个实验包含源码、报告、数据与图表；多数实验另有 `provider/` 与构建、验证脚本；
+- Windows 实验使用 PowerShell 的 `build.ps1` / `verify.ps1`，实验八使用 Linux 的 `build.sh` / `verify.sh`；
 - README 与报告均为中英双语，顶部有语言切换；
-- 验证脚本统一输出 `[ OK ]` / `[FAIL]`，并以“全部通过”结束。
+- Windows 实验的验证脚本输出 `[ OK ]` / `[FAIL]`；实验八输出 `verification: ALL PASSED`。
 
 引用该项目请注明作者与出处。
 
