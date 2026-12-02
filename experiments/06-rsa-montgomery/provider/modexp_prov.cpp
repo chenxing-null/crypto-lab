@@ -207,7 +207,7 @@ static int modexp_derive(void *vctx, unsigned char *out, size_t outsize)
         bytes_to_bn128(c->dq, c->dq_len, dq);
         bytes_to_bn128(c->qinv, c->qinv_len, qinv);
         CrtKey ck = make_crt_key(c->mod, p, q, dp, dq, qinv);
-        r = rsa_decrypt_crt_mt(ck, base);
+        r = rsa_decrypt_crt_mt_opt(ck, base);
     } else {
         r = mod_exp_bits<32>(base, exp, c->mod, c->n0, c->RR);
     }

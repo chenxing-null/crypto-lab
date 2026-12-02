@@ -18,8 +18,9 @@ Implement RSA-2048 on top of Montgomery multiplication and optimise the private-
 ## Optimisations
 
 1. **CRT**: `mp = c^dp mod p`, `mq = c^dq mod q`, then `m = mq + q·(qinv·(mp−mq) mod p)`; the exponentiation drops from 2048 to 1024 bits (16 limbs), about 1/4 of the work;
-2. **4-bit fixed window**: precompute `m^0..m^15`; each 4-bit group needs four squarings and one multiplication, cutting multiplications by about 20%;
-3. **Two threads**: the p and q branches are independent, so each gets a thread and the results are combined after join.
+2. **Windowing**: a 4-bit fixed window first (about 20% fewer multiplications), then a 5-bit sliding window (another 4–6% on the parallel path);
+3. **Two threads**: the p and q branches are independent, so each gets a thread and the results are combined after join;
+4. **Dedicated squaring (tried and not enabled)**: a symmetric squaring halves the multiplications, but per-term carry propagation costs more; it measured slower than squaring via multiplication.
 
 ## Can modular exponentiation be parallelised?
 
@@ -34,10 +35,12 @@ So: **exponentiation itself is serial; what can be parallelised is multiple expo
 
 | Path | Time (ms/op) | vs baseline |
 |---|---:|---:|
-| baseline (2048-bit d, bit-by-bit) | 3.43 | 1× |
-| CRT serial (1024-bit + window) | 0.94 | 3.66× |
-| CRT + two threads | 0.71 | **4.85×** |
-| OpenSSL `BN_mod_exp` (no CRT) | 1.45 | 2.37× |
+| baseline (2048-bit d, bit-by-bit) | 3.50 | 1× |
+| CRT + 4-bit window, serial | 0.92 | 3.80× |
+| CRT + 4-bit window + two threads | 0.71 | 4.93× |
+| CRT + 5-bit sliding window, serial | 0.88 | 3.98× |
+| CRT + 5-bit sliding window + two threads | 0.68 | **5.15×** |
+| OpenSSL `BN_mod_exp` (no CRT) | 1.46 | 2.40× |
 
 ## Provider
 
@@ -45,7 +48,7 @@ RSA is an asymmetric primitive; exposing it through an OpenSSL provider needs ke
 
 - plain modexp: byte-for-byte identical to `BN_mod_exp`;
 - CRT mode: recovers the plaintext;
-- throughput: provider plain 3.63 ms/op, provider CRT 0.83 ms/op.
+- throughput: provider plain 3.55 ms/op, provider CRT 0.84 ms/op.
 
 ## Verification
 

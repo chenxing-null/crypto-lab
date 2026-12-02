@@ -38,9 +38,9 @@ $env:OPENSSL_MODULES = $PWD
 
 | 路径 | ms/op |
 |---|---:|
-| OpenSSL `BN_mod_exp`（无 CRT） | 1.45 |
-| provider 普通模幂 | 3.63 |
-| provider CRT | **0.83** |
+| OpenSSL `BN_mod_exp`（无 CRT） | 1.46 |
+| provider 普通模幂 | 3.55 |
+| provider CRT | **0.84** |
 
 普通模幂比 OpenSSL BN 慢（BN 用汇编与更细的窗口），CRT 模式在实际私钥运算场景下更快。
 

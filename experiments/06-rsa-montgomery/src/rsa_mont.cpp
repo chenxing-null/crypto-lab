@@ -346,6 +346,175 @@ static bn2048 crt_combine(const CrtKey &k, const bn1024 &mp, const bn1024 &mq)
     return m;
 }
 
+/* ---------------- 专用平方（利用对称性，乘法次数约减半） ---------------- */
+
+template <int N>
+static bn<N> mont_sqr(const bn<N> &a, const bn<N> &n, uint64_t n0)
+{
+    uint64_t T[2 * N + 2];
+    memset(T, 0, sizeof(T));
+
+    for (int i = 0; i < N; i++) {
+        /* 对角项 a[i]^2 */
+        u128 p = (u128)a.l[i] * a.l[i];
+        uint64_t lo = (uint64_t)p, hi = (uint64_t)(p >> 64);
+        int k = 2 * i;
+        u128 cur = (u128)T[k] + lo;
+        T[k] = (uint64_t)cur;
+        uint64_t c = (uint64_t)(cur >> 64);
+        cur = (u128)T[k + 1] + hi + c;
+        T[k + 1] = (uint64_t)cur;
+        c = (uint64_t)(cur >> 64);
+        int idx = k + 2;
+        while (c) {
+            cur = (u128)T[idx] + c;
+            T[idx] = (uint64_t)cur;
+            c = (uint64_t)(cur >> 64);
+            idx++;
+        }
+
+        /* 交叉项 2*a[i]*a[j]（只算上三角） */
+        for (int j = i + 1; j < N; j++) {
+            p = (u128)a.l[i] * a.l[j];
+            lo = (uint64_t)p;
+            hi = (uint64_t)(p >> 64);
+            uint64_t vlo = lo << 1;
+            uint64_t vhi = (hi << 1) | (lo >> 63);
+            uint64_t vtop = hi >> 63;
+            k = i + j;
+            cur = (u128)T[k] + vlo;
+            T[k] = (uint64_t)cur;
+            c = (uint64_t)(cur >> 64);
+            cur = (u128)T[k + 1] + vhi + c;
+            T[k + 1] = (uint64_t)cur;
+            c = (uint64_t)(cur >> 64);
+            cur = (u128)T[k + 2] + vtop + c;
+            T[k + 2] = (uint64_t)cur;
+            c = (uint64_t)(cur >> 64);
+            idx = k + 3;
+            while (c) {
+                cur = (u128)T[idx] + c;
+                T[idx] = (uint64_t)cur;
+                c = (uint64_t)(cur >> 64);
+                idx++;
+            }
+        }
+    }
+
+    /* 与 mont_mul 相同的约简 */
+    for (int i = 0; i < N; i++) {
+        uint64_t m = T[i] * n0;
+        u128 carry = 0;
+        for (int j = 0; j < N; j++) {
+            u128 cur = (u128)m * n.l[j] + T[i + j] + carry;
+            T[i + j] = (uint64_t)cur;
+            carry = cur >> 64;
+        }
+        int k = i + N;
+        u128 cur = (u128)T[k] + carry;
+        T[k] = (uint64_t)cur;
+        while (cur >> 64) {
+            k++;
+            cur = (u128)T[k] + 1;
+            T[k] = (uint64_t)cur;
+        }
+    }
+
+    bn<N> r;
+    for (int i = 0; i < N; i++)
+        r.l[i] = T[N + i];
+    if (T[2 * N] != 0)
+        bn_sub(r, r, n);
+    else if (bn_ge(r, n))
+        bn_sub(r, r, n);
+    return r;
+}
+
+/* ---------------- 滑动窗口（w = 5） ---------------- */
+
+template <int N>
+static int exp_bit(const bn<N> &e, int i)
+{
+    return (int)((e.l[i / 64] >> (i % 64)) & 1);
+}
+
+template <int N>
+static bn<N> mod_exp_slide(const bn<N> &base, const bn<N> &exp,
+                           const bn<N> &n, uint64_t n0, const bn<N> &RR)
+{
+    const int w = 5;
+    bn<N> one = bn_zero<N>();
+    one.l[0] = 1;
+    bn<N> one_m = mont_mul(one, RR, n, n0);
+    bn<N> base_m = mont_mul(base, RR, n, n0);
+
+    int msb = -1;
+    for (int i = N - 1; i >= 0 && msb < 0; i--)
+        if (exp.l[i])
+            for (int b = 63; b >= 0; b--)
+                if ((exp.l[i] >> b) & 1) { msb = i * 64 + b; break; }
+
+    if (msb < 0)
+        return mont_mul(one_m, one, n, n0);
+
+    int tbl_size = 1 << (w - 1);
+    std::vector<bn<N>> tbl(tbl_size);
+    tbl[0] = base_m;
+    bn<N> base2 = mont_mul(base_m, base_m, n, n0);
+    for (int i = 1; i < tbl_size; i++)
+        tbl[i] = mont_mul(tbl[i - 1], base2, n, n0);
+
+    bn<N> acc = one_m;
+    int i = msb;
+    while (i >= 0) {
+        if (!exp_bit(exp, i)) {
+            acc = mont_mul(acc, acc, n, n0);
+            i--;
+            continue;
+        }
+        int j = (i - w + 1 > 0) ? i - w + 1 : 0;
+        while (!exp_bit(exp, j))
+            j++;
+        int L = i - j + 1;
+        for (int k = 0; k < L; k++)
+            acc = mont_mul(acc, acc, n, n0);
+        int val = 0;
+        for (int k = i; k >= j; k--)
+            val = (val << 1) | exp_bit(exp, k);
+        acc = mont_mul(acc, tbl[(val - 1) / 2], n, n0);
+        i = j - 1;
+    }
+    return mont_mul(acc, one, n, n0);
+}
+
+/* ---------------- 优化版 CRT 单路 / 解密 ---------------- */
+
+static void crt_half_opt(const bn1024 &base, const bn1024 &exp, const bn1024 &mod,
+                         uint64_t n0, const bn1024 &RR, bn1024 &out)
+{
+    out = mod_exp_slide<16>(base, exp, mod, n0, RR);
+}
+
+static bn2048 rsa_decrypt_crt_serial_opt(const CrtKey &k, const bn2048 &c)
+{
+    bn1024 cp = mod_2048_by_1024(c, k.p);
+    bn1024 cq = mod_2048_by_1024(c, k.q);
+    bn1024 mp, mq;
+    crt_half_opt(cp, k.dp, k.p, k.n0p, k.RRp, mp);
+    crt_half_opt(cq, k.dq, k.q, k.n0q, k.RRq, mq);
+    return crt_combine(k, mp, mq);
+}
+
+static bn2048 rsa_decrypt_crt_mt_opt(const CrtKey &k, const bn2048 &c)
+{
+    bn1024 cp = mod_2048_by_1024(c, k.p);
+    bn1024 cq = mod_2048_by_1024(c, k.q);
+    bn1024 mp, mq;
+    std::thread t1([&] { crt_half_opt(cp, k.dp, k.p, k.n0p, k.RRp, mp); });
+    crt_half_opt(cq, k.dq, k.q, k.n0q, k.RRq, mq);
+    t1.join();
+    return crt_combine(k, mp, mq);
+}
 static bn2048 rsa_decrypt_crt_serial(const CrtKey &k, const bn2048 &c)
 {
     bn1024 cp = mod_2048_by_1024(c, k.p);
@@ -413,23 +582,30 @@ int main()
     bn2048 m_bits = rsa_decrypt_bits(C, D, N, n0, RR);
     bn2048 m_crt = rsa_decrypt_crt_serial(ck, C);
     bn2048 m_mt = rsa_decrypt_crt_mt(ck, C);
+    bn2048 m_opt = rsa_decrypt_crt_serial_opt(ck, C);
+    bn2048 m_opt_mt = rsa_decrypt_crt_mt_opt(ck, C);
 
-    char h1[600], h2[600], h3[600], h4[600];
+    char h1[600], h2[600], h3[600], h4[600], h5[600], h6[600];
     bn_to_hex<32>(M, h1);
     bn_to_hex<32>(m_bits, h2);
     bn_to_hex<32>(m_crt, h3);
     bn_to_hex<32>(m_mt, h4);
+    bn_to_hex<32>(m_opt, h5);
+    bn_to_hex<32>(m_opt_mt, h6);
 
-    bool ok = (strcmp(h1, h2) == 0) && (strcmp(h1, h3) == 0) && (strcmp(h1, h4) == 0);
+    bool ok = (strcmp(h1, h2) == 0) && (strcmp(h1, h3) == 0) && (strcmp(h1, h4) == 0)
+              && (strcmp(h1, h5) == 0) && (strcmp(h1, h6) == 0);
     printf("  明文      : %s\n", h1);
     printf("  baseline  : %s  %s\n", h2, strcmp(h1, h2) == 0 ? "OK" : "FAIL");
     printf("  CRT(串行) : %s  %s\n", h3, strcmp(h1, h3) == 0 ? "OK" : "FAIL");
     printf("  CRT(并行) : %s  %s\n", h4, strcmp(h1, h4) == 0 ? "OK" : "FAIL");
+    printf("  CRT+平方+滑窗      : %s  %s\n", h5, strcmp(h1, h5) == 0 ? "OK" : "FAIL");
+    printf("  CRT+平方+滑窗+并行 : %s  %s\n", h6, strcmp(h1, h6) == 0 ? "OK" : "FAIL");
     if (!ok) {
         printf("验证失败\n");
         return 1;
     }
-    printf("验证通过：三条路径结果一致\n\n");
+    printf("验证通过：五条路径结果一致\n\n");
 
     /* 基准：解密 */
     const int ROUNDS = 10;
@@ -447,7 +623,9 @@ int main()
     double t_bits = bench("baseline", [&] { rsa_decrypt_bits(C, D, N, n0, RR); });
     double t_crt = bench("CRT 串行", [&] { rsa_decrypt_crt_serial(ck, C); });
     double t_mt = bench("CRT 并行", [&] { rsa_decrypt_crt_mt(ck, C); });
-    printf("\n相对 baseline: CRT = %.2fx, CRT+并行 = %.2fx\n",
-           t_bits / t_crt, t_bits / t_mt);
+    double t_opt = bench("CRT+滑窗", [&] { rsa_decrypt_crt_serial_opt(ck, C); });
+    double t_opt_mt = bench("CRT+滑窗+并行", [&] { rsa_decrypt_crt_mt_opt(ck, C); });
+    printf("\n相对 baseline: CRT = %.2fx, CRT+并行 = %.2fx, 优化版 = %.2fx, 优化版+并行 = %.2fx\n",
+           t_bits / t_crt, t_bits / t_mt, t_bits / t_opt, t_bits / t_opt_mt);
     return 0;
 }

@@ -38,9 +38,9 @@ Results:
 
 | Path | ms/op |
 |---|---:|
-| OpenSSL `BN_mod_exp` (no CRT) | 1.45 |
-| provider plain modexp | 3.63 |
-| provider CRT | **0.83** |
+| OpenSSL `BN_mod_exp` (no CRT) | 1.46 |
+| provider plain modexp | 3.55 |
+| provider CRT | **0.84** |
 
 Plain modexp is slower than OpenSSL BN (which uses assembly and finer windows); CRT mode is faster for the real private-key operation.
 

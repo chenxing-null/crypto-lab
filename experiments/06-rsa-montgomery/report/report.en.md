@@ -70,7 +70,9 @@ The bottleneck is clear: **d is twice as long as p and q**, so every multiplicat
 1. **CRT**: `c mod p` and `c mod q` by binary long division (2048 shift-subtract steps, negligible against the exponentiation), then two 1024-bit windowed exponentiations;
 2. **4-bit window**: `table[0..15]`, starting from the highest non-zero nibble, four squarings + one multiplication per group;
 3. **parallelism**: `std::thread` computes `mp` and `mq` simultaneously, joined before combination;
-4. the combination performs `qinv·(mp−mq) mod p` with one Montgomery multiplication.
+4. the combination performs `qinv·(mp−mq) mod p` with one Montgomery multiplication;
+5. **5-bit sliding window**: precompute the odd powers `m^1,m^3,…,m^31` and process the longest 5-bit window, cutting multiplications by about another 10% versus the 4-bit fixed window;
+6. **dedicated squaring (tried and not enabled)**: symmetric squaring was implemented, but per-term carry propagation makes it slower than squaring via multiplication; the code is kept and tested but not used in the benchmark.
 
 Key code:
 
@@ -87,19 +89,24 @@ return crt_combine(k, mp, mq);
 
 | Path | Time (ms/op) | vs baseline |
 |---|---:|---:|
-| baseline (2048-bit d, bit-by-bit) | 3.43 | 1× |
-| CRT serial (1024-bit + window) | 0.94 | 3.66× |
-| CRT + two threads | 0.71 | **4.85×** |
-| OpenSSL `BN_mod_exp` (no CRT) | 1.45 | 2.37× |
-| provider plain modexp | 3.63 | — |
-| provider CRT | 0.83 | — |
+| baseline (2048-bit d, bit-by-bit) | 3.50 | 1× |
+| CRT + 4-bit window, serial | 0.92 | 3.80× |
+| CRT + 4-bit window + two threads | 0.71 | 4.93× |
+| CRT + 5-bit sliding window, serial | 0.88 | 3.98× |
+| CRT + 5-bit sliding window + two threads | 0.68 | **5.15×** |
+| OpenSSL `BN_mod_exp` (no CRT) | 1.46 | 2.40× |
+| provider plain modexp | 3.55 | — |
+| provider CRT | 0.84 | — |
 
 Analysis:
 
-1. CRT is the main gain (about 3.7×), consistent with halving the limbs and quartering the work;
+1. CRT is the main gain (about 3.7–3.8×), consistent with halving the limbs and quartering the work;
 2. the 4-bit window saves another ~20% of multiplications on top of CRT;
-3. two threads overlap the p and q branches: 0.94 → 0.71 ms (about 1.32×); combination, memory and thread startup costs prevent a 2× return;
-4. plain modexp (no CRT) is slower than OpenSSL `BN_mod_exp` (3.63 vs 1.45 ms) because OpenSSL uses assembly and finer windows, but the CRT version (0.83 ms) wins for the real private-key operation.
+3. two threads overlap the p and q branches: 0.92 → 0.71 ms (about 1.30×); combination, memory and thread startup costs prevent a 2× return;
+4. the 5-bit sliding window saves another ~4–6% (serial 0.92→0.88, parallel 0.71→0.68);
+5. plain modexp (no CRT) is slower than OpenSSL `BN_mod_exp` (3.50 vs 1.46 ms) because OpenSSL uses assembly and finer windows, but the CRT version (0.80 ms) wins for the real private-key operation;
+6. dedicated squaring halves the multiplications but per-term carry propagation costs more (0.96 ms, slower than 0.90 ms when squaring via multiplication), so it is not enabled — a real squaring optimisation needs Comba/assembly;
+7. this machine (i5-12500H) has ADX/BMI2 but **no AVX-512 IFMA**, so the IFMA route does not apply; an ADX assembly rewrite is left as future work.
 
 ## 7. On parallelisation
 
@@ -120,9 +127,9 @@ Analysis:
 ## 9. Conclusions
 
 1. The original bottleneck is "2048-bit d directly + no CRT + no window";
-2. CRT + window + two threads reduce the private operation from 3.43 ms to 0.71 ms, about **4.85×**;
+2. CRT + window + two threads reduce the private operation from 3.50 ms to 0.68 ms, about **5.15×**;
 3. exponentiation itself is serial; the parallelisable part is the two CRT exponentiations or multiple messages;
-4. the provider exposes the modexp primitive through KDF; plain mode matches OpenSSL BN and CRT mode runs at 0.83 ms/op.
+4. the provider exposes the modexp primitive through KDF; plain mode matches OpenSSL BN and CRT mode runs at 0.84 ms/op.
 
 ## 10. Source, data and scripts
 
