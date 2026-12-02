@@ -66,12 +66,13 @@ The implementation was compared byte-for-byte with OpenSSL:
 - **File-level check**: for 1 KB / 100 KB / 1 MB / 3 MB+7 B files, the ciphertext MD5 matches `openssl enc -aes-128-ctr` exactly and OpenSSL decrypts it back to the original.
 
 Reproduce with `selftest.exe` and `test_files.ps1` in [`provider/`](provider/README.en.md).
+
 ## Report and data
 
 | Content | Location |
 |---|---|
-| Full report (English) | [eport/report.en.md](report/report.en.md) |
-| 完整报告（中文） | [eport/report.md](report/report.md) |
+| Full report (English) | [`report/report.en.md`](report/report.en.md) |
+| 完整报告（中文） | [`report/report.md`](report/report.md) |
 | Raw measurements | [`data/data.xlsx`](data/data.xlsx) |
 | Summary chart script | [`data/plot_summary.py`](data/plot_summary.py) |
 | Charts | [`docs/images/`](docs/images/) |

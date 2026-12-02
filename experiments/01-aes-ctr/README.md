@@ -66,12 +66,13 @@ $env:OPENSSL_MODULES = $PWD
 - **文件级验证**：1 KB / 100 KB / 1 MB / 3 MB+7 B 四种文件，密文 MD5 与 `openssl enc -aes-128-ctr` 完全相同，并可由 OpenSSL 正确解密还原。
 
 复现见 [`provider/`](provider/README.md) 中的 `selftest.exe` 与 `test_files.ps1`。
+
 ## 报告与数据
 
 | 内容 | 位置 |
 |---|---|
-| 完整报告（中文） | [eport/report.md](report/report.md) |
-| Full report (English) | [eport/report.en.md](report/report.en.md) |
+| 完整报告（中文） | [`report/report.md`](report/report.md) |
+| Full report (English) | [`report/report.en.md`](report/report.en.md) |
 | 原始数据 | [`data/data.xlsx`](data/data.xlsx) |
 | 总览图脚本 | [`data/plot_summary.py`](data/plot_summary.py) |
 | 图表 | [`docs/images/`](docs/images/) |
