@@ -51,7 +51,7 @@ Lecture 08 is “how to use customised cryptographic algorithms in a TLS secure 
 
 | Path | Content |
 |---|---|
-| `src/original/` | original project (Alice/Bob, custom_crypto.hpp, TLS/SHA/ZUC samples, IEC 104 parser) |
+| `src/original/` | original project core (Alice/Bob, custom_crypto.hpp, certificate script, IEC 104 parser) |
 | `src/optimized/` | improved provider, Alice/Bob, SHA-NI source |
 | `tests/` | GCM self-test, SHA-256 vector |
 | `data/` | GCM/TLS benchmark data and plotting script |

@@ -51,7 +51,7 @@
 
 | 路径 | 内容 |
 |---|---|
-| `src/original/` | 原始项目（Alice/Bob、custom_crypto.hpp、TLS/SHA/ZUC 示例、IEC 104 解析） |
+| `src/original/` | 原始项目核心（Alice/Bob、custom_crypto.hpp、证书脚本、IEC 104 解析） |
 | `src/optimized/` | 改进后的 Provider、Alice/Bob、SHA-NI 源 |
 | `tests/` | GCM 自检、SHA-256 向量 |
 | `data/` | GCM/TLS 基准数据与绘图脚本 |
