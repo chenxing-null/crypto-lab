@@ -1,0 +1,57 @@
+(* Symmetric key encryption *) (* 定义对称加密算法 *)
+
+type key.
+fun senc(bitstring, key): bitstring.
+reduc forall m: bitstring, k: key; sdec(senc(m,k),k) = m. (* 保证加密算法正确性 --> D(E(m, k)) == m *)
+
+(* Asymmetric key encryption *) (* 定义非对称加密算法 *)
+
+type skey.
+type pkey.
+
+fun pk(skey): pkey. (* 定义密钥派生函数 --> 由私钥派生公钥 *)
+fun aenc(bitstring, pkey): bitstring.
+
+reduc forall m: bitstring, sk: skey; adec(aenc(m,pk(sk)),sk) = m. (* 保证公钥加密算法正确性 --> D(E(m, pk), sk) == m *)
+
+
+(* Digital signatures *) (* 定义签名算法 *)
+
+type sskey.
+type spkey.
+
+fun spk(sskey): spkey.
+fun sign(bitstring, sskey): bitstring.
+
+reduc forall m: bitstring, ssk: sskey; getmess(sign(m,ssk)) = m. (* 约简规则：保证提取信息正确性 --> getmess(sign(m, ssk)) == m *)
+reduc forall m: bitstring, ssk: sskey; checksign(sign(m,ssk),spk(ssk)) = m. (* 约简规则：保证验签正确性 --> checksign == verify *)
+
+
+free c:channel.
+
+free s:bitstring [private].
+query attacker(s). (* 查询目标：攻击者是否能获取秘密s *)
+
+(* 定义客户端 *)
+let clientA(pkA:pkey,skA:skey, pkB:spkey) = (* clientA 拥有一对非对称加密的公私钥以及 serverB 的签名公钥 *)
+	out(c, pkA); (* clientA 将 pkA 发送至公开信道 *)
+	in(c, x:bitstring); (* 从公开信道接收加密信息x *)
+	let y = adec(x, skA) in (* 使用拥有的非对称加密的私钥 sk 解密 x *) (* 解密结果存入 y *)
+	let (=pkB, k:key) = checksign(y, pkB) in (* 使用 serverB 的 签名公钥验签 y *) (* 模式匹配，=pkB 确保签名中包含正确的公钥表示 *) (* 提取会话密钥 key *)
+	out(c,senc(s, k)). (* 使用提取得到的会话密钥 k 对称加密秘密 s 并发送至公开信道 *)
+
+(* 定义服务端 *)
+let serverB(pkB:spkey,skB:sskey) = (* serverB 拥有一对签名的公私钥 *)
+	in(c,pkX:pkey); (* 从公开信道接收 client 的非对称公钥 pkX *)
+	new k:key; (* 生成会话密钥 k *)
+	out(c,aenc(sign((pkB, k), skB), pkX)); (* serverB 使用签名私钥对 (pkB, k)签名，对应 clientA 的模式匹配 *) (* 将签名结合使用 pkX 加密签名值 *)
+	in(c,x:bitstring); (* 已经进入会话阶段：从公开信道接收 client 的加密后的秘密值 *)
+	let z = sdec(x,k) in (* 使用会话密钥 k 解密从信道接收的加密后的秘密值 s *)
+	0.
+
+process
+	new skA:skey; (* 创建 client 端的非对称加密私钥 *)
+	new skB:sskey; (* 创建 server 端的签名私钥 *)
+	let pkA = pk(skA) in out(c,pkA); (* 派生 client 的非对称加密公钥并发送到公开信道 *)
+	let pkB = spk(skB) in out(c,pkB); (* 派生 server 的签名公钥并发送到公开信道 *)
+	( (!clientA(pkA,skA,pkB)) | (!serverB(pkB,skB)) ) (* 并行使用 client 与 server 进程 *)

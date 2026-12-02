@@ -12,6 +12,7 @@
 | # | 实验 | 主题 | 状态 |
 |---|------|------|------|
 | 01 | [Needham-Schroeder 公钥协议](01-needham-schroeder-proverif/README.md) | ProVerif 形式化分析、中间人攻击、认证与机密性复核 | ✅ 完成 |
+| 02 | [TLS 握手](02-tls-handshake-proverif/README.md) | 中间人攻击、双向认证、前向保密、RoR | ✅ 完成 |
 
 ## 目录规划
 

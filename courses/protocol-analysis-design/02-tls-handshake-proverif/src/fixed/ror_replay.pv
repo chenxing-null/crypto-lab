@@ -1,0 +1,47 @@
+(* RoR：客户端输出 choice[k, rand]。没有新鲜性时，攻击者重放服务器响应，
+   两段会话得到同一个 k，真实世界输出相同、随机世界输出不同，可被区分。 *)
+(* RoR 实验：客户端输出 choice[k, rand]，检验真实密钥与随机值是否可区分 *)
+free c: channel.
+
+type key.
+fun senc(bitstring, key): bitstring.
+reduc forall m: bitstring, k: key; sdec(senc(m,k),k) = m.
+
+type skey.
+type pkey.
+fun pk(skey): pkey.
+fun aenc(bitstring, pkey): bitstring.
+reduc forall m: bitstring, sk: skey; adec(aenc(m,pk(sk)),sk) = m.
+
+type sskey.
+type spkey.
+fun spk(sskey): spkey.
+fun sign(bitstring, sskey): bitstring.
+reduc forall m: bitstring, ssk: sskey; getmess(sign(m,ssk)) = m.
+reduc forall m: bitstring, ssk: sskey; checksign(sign(m,ssk),spk(ssk)) = m.
+
+free s: bitstring [private].
+
+let clientA(pkA: pkey, skA: skey, pkB: spkey) =
+  out(c, pkA);
+  in(c, x: bitstring);
+  let y = adec(x, skA) in
+  let (=pkA, =pkB, k: key) = checksign(y, pkB) in
+  new rand: key;
+  out(c, choice[k, rand]).
+
+let serverB(pkB: spkey, skB: sskey, pkA: pkey) =
+  in(c, pkX: pkey);
+  if pkX = pkA then
+    new k: key;
+    out(c, aenc(sign((pkX, pkB, k), skB), pkX));
+    in(c, x: bitstring);
+    let z = sdec(x, k) in
+    0.
+
+process
+  new skA: skey;
+  new skB: sskey;
+  let pkA = pk(skA) in out(c, pkA);
+  let pkB = spk(skB) in out(c, pkB);
+  ( (!clientA(pkA, skA, pkB)) | (!serverB(pkB, skB, pkA)) )

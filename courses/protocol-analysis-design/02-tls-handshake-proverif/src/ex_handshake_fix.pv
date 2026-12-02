@@ -1,0 +1,87 @@
+(* Symmetric key encryption *) (* 定义对称加密算法 *)
+
+type key.
+fun senc(bitstring, key): bitstring.
+reduc forall m: bitstring, k: key; sdec(senc(m,k),k) = m. (* 保证加密算法正确性 --> D(E(m, k)) == m *)
+
+(* Asymmetric key encryption *) (* 定义非对称加密算法 *)
+
+type skey.
+type pkey.
+
+fun pk(skey): pkey. (* 定义密钥派生函数 --> 由私钥派生公钥 *)
+fun aenc(bitstring, pkey): bitstring.
+
+reduc forall m: bitstring, sk: skey; adec(aenc(m,pk(sk)),sk) = m. (* 保证公钥加密算法正确性 --> D(E(m, pk), sk) == m *)
+
+(* Digital signatures for the server *) (* 定义签名算法 *)
+
+type sskey.
+type spkey.
+
+fun spk(sskey): spkey.
+fun sign(bitstring, sskey): bitstring.
+
+reduc forall m: bitstring, ssk: sskey; getmess(sign(m,ssk)) = m. (* 约简规则：保证提取信息正确性 --> getmess(sign(m, ssk)) == m *)
+reduc forall m: bitstring, ssk: sskey; checksign(sign(m,ssk),spk(ssk)) = m. (* 约简规则：保证验签正确性 --> checksign == verify *)
+
+(* 定义证书签发中心 CA *)
+type ca_sskey.  (* CA 签名私钥 *)
+type ca_spkey.  (* CA 验签公钥 *)
+fun ca_spk(ca_sskey): ca_spkey. (* CA 由私钥派生公钥函数 *)
+fun ca_sign(bitstring, ca_sskey): bitstring.
+reduc forall m: bitstring, ca_sk: ca_sskey; getmess_ca(ca_sign(m, ca_sk)) = m. (* 约简规则：保证提取信息正确性 --> getmess_ca(sign(m, ca_sk)) == m *)
+reduc forall m: bitstring, ca_sk: ca_sskey; check_ca_sign(ca_sign(m,ca_sk),ca_spk(ca_sk)) = m. (* 约简规则：保证验签正确性 --> check_ca_sign == verify *)
+
+
+free c: channel.
+free client_id: bitstring.  (* 真实的 ClientA 的身份标识 *)
+free s: bitstring [private].
+query attacker(s).  (* 查询目标：攻击者是否能获取秘密s *)
+
+(* 定义客户端 *)
+let clientA(pkA: pkey, skA: skey, pkB: spkey, client_cert: bitstring) = (* clientA 拥有一对非对称加密的公私钥以及 serverB 的签名公钥和自己的证书 *)
+  out(c, pkA);         (* clientA 将 pkA 发送至公开信道 *)
+  out(c, client_cert);  (* clientA 将 client_cert 发送至公开信道 *)
+  in(c, x: bitstring);  (* 从公开信道接收加密信息x *)
+  let y = adec(x, skA) in  (* 使用拥有的非对称加密的私钥 sk 解密 x *) (* 解密结果存入 y *)
+  let (=pkB, k: key, n: bitstring) = checksign(y, pkB) in (* 使用 serverB 的 签名公钥验签 y *) (* 模式匹配，=pkB 确保签名中包含正确的公钥表示 *) (* 提取会话密钥 key *)
+  out(c, senc(s, k)).  (* 使用提取得到的会话密钥 k 对称加密秘密 s 并发送至公开信道 *)
+
+(* 定义服务端 *)
+let serverB(pkB: spkey, skB: sskey, ca_pk: ca_spkey) =
+  in(c, pkX: pkey);          (* 从公开信道接收 client 的非对称公钥 pkX *)
+  in(c, cert: bitstring);    (* 从公开信道接收 client 的证书 cert *)
+
+  let (cert_id: bitstring, cert_pk: pkey) = check_ca_sign(cert, ca_pk) in (* 用CA的验证公钥ca_pk验证客户端证书，提取证书中的客户端标识和公钥 *)
+  (* 检查证书中的标识与公钥是否匹配预期的客户端信息 *)
+  if cert_id = client_id && cert_pk = pkX then 
+  (
+    new k: key;              (* 生成会话密钥 k *)
+    new n: bitstring;        (* 生成新鲜的 nonce *)
+    (* 对 (pkB, k, nonce) 签名，并用客户端公钥加密后发送 *)
+    out(c, aenc(sign((pkB, k, n), skB), pkX));
+    in(c, x: bitstring);   (* 接收客户端发送的加密秘密消息msg *)
+    let z = sdec(x, k) in  (* 用会话密钥k解密密文，得到原始秘密 *)
+    0                        (* End of server process *)
+  ) else 
+  (0).                      (* 验证失败退出会话 *)  
+
+process
+    (* 建立 CA *)
+    new ca_sk: ca_sskey;
+    let ca_pk = ca_spk(ca_sk) in
+    out(c, ca_pk);  (* Publish CA's public key *)
+
+    (* 建立 client 进程 *)
+    new skA: skey;
+    let pkA = pk(skA) in
+    (* CA issues certificate for client A *)
+    let client_cert = ca_sign((client_id, pkA), ca_sk) in
+
+    (* 建立 server 进程 *)
+    new skB: sskey;
+    let pkB = spk(skB) in
+    out(c, pkB);  (* Publish server's public key *)
+
+    ( (!clientA(pkA, skA, pkB, client_cert)) | (!serverB(pkB, skB, ca_pk)) ) (* 并行使用 client 与 server 进程 *)
