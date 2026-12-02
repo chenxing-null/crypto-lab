@@ -5,7 +5,7 @@
 > Course: Cryptographic Protocol Analysis and Design
 > Back to: [crypto-lab](../../README.en.md)
 
-This directory hosts the experiments of the course. The layout follows [Cryptographic Engineering](../cryptographic-engineering/README.en.md).
+This directory hosts the experiments of the course. The course is centred on formal verification, so the layout is organised around that rather than around the performance-oriented layout of [Cryptographic Engineering](../cryptographic-engineering/README.en.md).
 
 ## Experiments
 
@@ -15,21 +15,20 @@ This directory hosts the experiments of the course. The layout follows [Cryptogr
 
 ## Planned layout
 
-Each experiment is expected to use the same layout as Cryptographic Engineering:
+Each experiment follows the needs of this course (formal verification, no performance benchmarks):
 
 ```
 01-xxx/
-├─ src/            protocol implementation / attack / analysis code
-├─ provider/       OpenSSL 3 Provider (when primitive performance matters)
-├─ data/           raw measurements and plotting scripts
+├─ src/            protocol models (ProVerif, etc.); corrected fixes in src/fixed/
 ├─ report/         lab report (Chinese / English)
-├─ docs/images/    charts
-├─ build.ps1       build
-└─ verify.ps1      verification
+├─ docs/images/    protocol diagrams; original screenshots in docs/images/original/
+└─ verify.ps1      one-shot re-run and result check
 ```
 
 ## Conventions
 
 - every experiment ships a bilingual README and report;
-- data, charts, build and verification scripts are included;
-- when primitive performance matters, an OpenSSL Provider benchmark is provided with the same methodology as the Cryptographic Engineering part.
+- reports are condensed from the original `.doc` / `.docx`, with the original screenshots kept as records;
+- vulnerable and fixed models are kept apart (`src/` and `src/fixed/`), and every fix includes reachability checks;
+- `verify.ps1` re-runs every model: vulnerable ones must still be broken, fixed ones must hold with reachable events;
+- when diagrams help, include protocol-flow / attack-flow figures.

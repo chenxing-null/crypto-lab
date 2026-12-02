@@ -37,7 +37,6 @@ $expectedBroken = [ordered]@{
     'NeedhamSchroederPK-var5.pv' = 3
 }
 
-$rows = @('model,group,properties,failed_expected,reachability,status')
 $fail = 0
 $total = 0
 
@@ -53,7 +52,6 @@ foreach ($name in $expectedBroken.Keys) {
     $total++
     if ($out -match '(?m)^Error') {
         Write-Host ("[FAIL] {0,-34} 运行失败" -f $name)
-        $rows += "$name,attack,0,0,,-,fail"
         $fail++
         continue
     }
@@ -65,11 +63,9 @@ foreach ($name in $expectedBroken.Keys) {
 
     if ($broken -eq $need) {
         Write-Host ("[ OK ] {0,-34} 违背属性 {1} 条（符合预期）" -f $name, $broken)
-        $rows += "$name,attack,$($props.Count),$broken,,-,ok"
     }
     else {
         Write-Host ("[FAIL] {0,-34} 违背属性 {1} 条，预期 {2} 条" -f $name, $broken, $need)
-        $rows += "$name,attack,$($props.Count),$broken,,-,fail"
         $fail++
     }
 }
@@ -81,7 +77,6 @@ foreach ($f in $fixedFiles) {
     $total++
     if ($out -match '(?m)^Error') {
         Write-Host ("[FAIL] {0,-34} 运行失败" -f $f.Name)
-        $rows += "$($f.Name),fixed,0,0,0,fail"
         $fail++
         continue
     }
@@ -94,22 +89,15 @@ foreach ($f in $fixedFiles) {
 
     if ($broken -eq 0 -and $reach.Count -gt 0 -and $reachable -eq $reach.Count) {
         Write-Host ("[ OK ] {0,-34} 属性全部成立，{1} 个事件可达" -f $f.Name, $reachable)
-        $rows += "$($f.Name),fixed,$($props.Count),$broken,$reachable/$($reach.Count),ok"
     }
     else {
         Write-Host ("[FAIL] {0,-34} 失败 {1} 条，可达 {2}/{3}" -f $f.Name, $broken, $reachable, $reach.Count)
-        $rows += "$($f.Name),fixed,$($props.Count),$broken,$reachable/$($reach.Count),fail"
         $fail++
     }
 }
 
-# ---------- 结果落盘 ----------
-$utf8 = New-Object System.Text.UTF8Encoding($false)
-$csv = Join-Path $here 'data\verify_results.csv'
-[System.IO.File]::WriteAllText($csv, ($rows -join "`r`n") + "`r`n", $utf8)
 Write-Host ''
-Write-Host ("模型共 {0} 个，结果写入 data/verify_results.csv" -f $total)
-
+Write-Host ("模型共 {0} 个" -f $total)
 if ($fail -eq 0) { Write-Host '验证：全部通过'; exit 0 }
 Write-Host ("验证：失败 {0} 项" -f $fail)
 exit 1

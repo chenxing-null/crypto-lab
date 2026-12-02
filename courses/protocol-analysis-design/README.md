@@ -5,7 +5,7 @@
 > 课程：密码协议分析与设计
 > 返回：[crypto-lab](../../README.md)
 
-本目录用于《密码协议分析与设计》课程的实验，实验布局与[密码工程](../cryptographic-engineering/README.md)保持一致。
+本目录用于《密码协议分析与设计》课程的实验。课程以形式化验证为主，实验布局按这一特点组织，与[密码工程](../cryptographic-engineering/README.md)（性能优化方向）不同。
 
 ## 实验列表
 
@@ -15,21 +15,20 @@
 
 ## 目录规划
 
-每个实验预计采用与密码工程相同的布局：
+每个实验按本课程的特点组织（以形式化验证为主，不涉及性能基准）：
 
 ```
 01-xxx/
-├─ src/            协议实现 / 攻击 / 分析代码
-├─ provider/       OpenSSL 3 Provider（涉及原语性能时）
-├─ data/           原始数据与绘图脚本
+├─ src/            协议模型（ProVerif 等）；复核后的修复模型放在 src/fixed/
 ├─ report/         实验报告（中文 / English）
-├─ docs/images/    图表
-├─ build.ps1       构建
-└─ verify.ps1      验证
+├─ docs/images/    协议流程图；原始实验截图放在 docs/images/original/
+└─ verify.ps1      一键复跑与结果核对
 ```
 
 ## 约定
 
 - 每个实验提供双语 README 与报告；
-- 数据、图表、构建与验证脚本齐全；
-- 涉及密码原语性能时，提供 OpenSSL Provider 基准，与密码工程部分口径一致。
+- 报告由原始 `.doc` / `.docx` 整理精简，原始截图保留作为实验记录；
+- 漏洞模型与修复模型分开存放（`src/` 与 `src/fixed/`），修复模型必须带事件可达性检查；
+- `verify.ps1` 复跑全部模型：漏洞模型应复现，修复模型应成立且事件可达；
+- 需要图示时提供协议流程 / 攻击流程示意图。
