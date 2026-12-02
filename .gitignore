@@ -58,3 +58,6 @@ desktop.ini
 # ---- Python ----
 __pycache__/
 *.pyc
+bin/
+*.exp
+*.lib

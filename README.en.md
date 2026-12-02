@@ -11,7 +11,7 @@ Coursework and study notes for *Cryptographic Engineering*. Every experiment inc
 | 01 | [AES-128-CTR optimisation](experiments/01-aes-ctr/README.en.md) | OpenMP, AES-NI, Provider-based benchmarking | ✅ done |
 | 02 | [DES-CBC with T-tables](experiments/02-des-cbc/README.en.md) | T-table precomputation, timing side channel | ✅ done |
 | 03 | [AES-128-ECB bit-slicing](experiments/03-aes-bitsliced/README.en.md) | Boolean-gate S-box, constant time | ✅ done |
-| 04 | AES-ECB on GPU | CUDA, shared memory, grid tiling | ⬜ pending |
+| 04 | [AES-128-ECB on GPU](experiments/04-aes-gpu/README.en.md) | CUDA, constant/shared memory, Provider | ✅ done |
 | 05 | SM4 with AES-NI | GF(2⁸) isomorphism, instruction-level parallelism | ⬜ pending |
 | 06 | RSA-2048 with Montgomery | CIOS multiplication, Montgomery ladder | ⬜ pending |
 | 07 | SHA-256 with SHA-NI | Merkle–Damgård, SHA extensions | ⬜ pending |

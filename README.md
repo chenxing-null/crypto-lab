@@ -11,7 +11,7 @@
 | 01 | [AES-128-CTR 优化](experiments/01-aes-ctr/README.md) | OpenMP、AES-NI、Provider 基准测试 | ✅ 完成 |
 | 02 | [DES-CBC T 表法](experiments/02-des-cbc/README.md) | T 表预计算、计时侧信道 | ✅ 完成 |
 | 03 | [AES-128-ECB 比特切片](experiments/03-aes-bitsliced/README.md) | 布尔门电路 S 盒、常数时间 | ✅ 完成 |
-| 04 | AES-ECB GPU 实现 | CUDA、共享内存、网格划分 | ⬜ 待整理 |
+| 04 | [AES-128-ECB GPU 实现](experiments/04-aes-gpu/README.md) | CUDA、常量/共享内存、Provider | ✅ 完成 |
 | 05 | SM4 + AES-NI | GF(2⁸) 同构映射、指令级并行 | ⬜ 待整理 |
 | 06 | RSA-2048 蒙哥马利 | CIOS 模乘、蒙哥马利阶梯 | ⬜ 待整理 |
 | 07 | SHA-256 + SHA-NI | MD 结构、SHA 扩展指令 | ⬜ 待整理 |
