@@ -1,30 +1,58 @@
-# Experiment 1: Formal Analysis of the Needham-Schroeder Public-Key Protocol in ProVerif
+# Experiment 1: Formal Analysis and Design of the Needham-Schroeder Public-Key Protocol
 
 > [简体中文](report.md) | **English**
 >
-> This report is a condensed version of the original lab report (`.doc`); the original screenshots are kept
-> in [`docs/images/original/`](../docs/images/original/). Section 5 records the re-run and the corrections:
-> three of the original "fixed" models turned out to be unsound.
+> This report records a complete analysis: the threat model and the goals, the ProVerif model, the attack
+> found by the tool, and what it actually takes to fix it.
+> Screenshots labelled "run output" come from the fresh re-runs; the original lab records are in the appendix.
 
 ## 1. Goals
 
-1. Install ProVerif;
-2. analyse the Needham-Schroeder public-key protocol with ProVerif;
-3. analyse and summarise the results.
+1. Install ProVerif and learn its basic workflow;
+2. formally analyse the Needham-Schroeder public-key (NS-PK) protocol with ProVerif;
+3. understand how authentication and secrecy are defined in the symbolic model and how an attack breaks them;
+4. analyse five variants and see why binding identity to public key is the core design problem;
+5. re-check the fixed models and recognise "fixes" whose queries pass without proving anything.
 
-## 2. Environment
+## 2. Threat model and analysis goals
 
-- Original run: Windows 11 + WSL Ubuntu, ProVerif 2.05, Graphviz 2.43
-- Re-run: Windows 11, ProVerif 2.05 (official Windows binary package)
-- Scripting: PowerShell 5.1
+### 2.1 The Dolev-Yao attacker
 
-## 3. Background
+Formal analysis does not assume a passive eavesdropper. In the Dolev-Yao model the attacker controls the
+public channel `c`:
 
-### 3.1 The Needham-Schroeder public-key protocol
+- it may intercept, delete, modify and replay any message;
+- it may encrypt, decrypt and sign with keys it knows;
+- it may build arbitrary public terms (nonces, key pairs, pairs, projections);
+- the only thing it cannot do is decrypt without the key or forge a signature.
+
+Correctness therefore becomes a **symbolic reachability problem**: starting from its initial knowledge,
+can the attacker derive a secret, or make an event happen that should not?
+
+### 2.2 Formal definitions of authentication and secrecy
+
+Authentication is not a slogan but a **correspondence** between events:
+
+```proverif
+(* whenever responder B finishes, initiator A must have started *)
+query x: pkey; inj-event(endBparam(x)) ==> inj-event(beginBparam(x)).
+```
+
+- `event(...)` marks key points in the protocol;
+- `==>` says the right-hand event must happen before the left-hand one;
+- `inj-` makes it **injective**: every `end` needs a *distinct* `begin`, which rules out replay-based fake authentication.
+
+Secrecy is `query attacker(secret)`: `not attacker(secret[]) is true` means the attacker can never derive it.
+
+Both kinds of query share a precondition: **the queried event must be reachable**. If `end` can never happen,
+`end ==> begin` holds vacuously; if the secret is never sent, `attacker(secret)` is vacuously false.
+This is exactly the root of the three "successful fixes" in the original report.
+
+## 3. What NS-PK was designed to do
+
+### 3.1 Message flow
 
 ![NS public-key protocol](../docs/images/protocol-flow.png)
-
-Both parties are assumed to know each other's public key in advance; the three messages are:
 
 ```text
 1. A → B : {Na, A}pkB
@@ -32,59 +60,125 @@ Both parties are assumed to know each other's public key in advance; the three m
 3. A → B : {Nb}pkB
 ```
 
-`Na` and `Nb` are fresh nonces; `Nb` doubles as the session key. The flaw is in message 1: A simply takes
-whatever key arrives on the public channel and never checks that it belongs to B.
+### 3.2 The role of each message
 
-### 3.2 ProVerif basics
+- **Message 1**: A generates a nonce `Na` and sends it with its identity, encrypted under B's key.
+  `Na` lets B check freshness and blocks replay;
+- **Message 2**: B echoes `Na` together with a fresh `Nb`, encrypted under A's key.
+  Seeing `Na` convinces A that the peer really received its message;
+- **Message 3**: A echoes `Nb`; after checking it, both sides use `Nb` as the session key.
 
-ProVerif works in the Dolev-Yao model: primitives are declared with `fun`, their equations with `reduc`,
-and the attacker controls the public channel `c`. Protocols are written as processes and properties as queries:
+The design assumes that **both parties already know each other's public key**. That assumption is the flaw:
+in a real network A can only obtain "B's key" from the channel or a directory, and the protocol itself has
+no mechanism to check that the key really belongs to B.
+
+## 4. Modelling it in ProVerif
+
+### 4.1 Abstracting the primitives
+
+ProVerif does not implement cryptography; it keeps only the algebraic properties:
 
 ```proverif
-query attacker(secret).                                                (* secrecy *)
-query x: pkey; inj-event(endBparam(x)) ==> inj-event(beginBparam(x)).  (* authentication *)
+fun aenc(bitstring, pkey): bitstring.
+reduc forall x: bitstring, y: skey; adec(aenc(x, pk(y)),y) = x.
+
+fun sign(bitstring, sskey): bitstring.
+reduc forall x: bitstring, y: sskey; checksign(sign(x,y), spk(y)) = x.
+
+fun senc(bitstring, bitstring): bitstring.
+reduc forall x: bitstring, y: bitstring; sdec(senc(x,y),y) = x.
 ```
 
-`inj-event` is the injective correspondence: each `end` needs a distinct `begin`, which rules out replay.
-A caveat: if the `end` event is unreachable, `end ==> begin` holds **vacuously**, so a re-run must also
-check that events can actually happen.
+A `reduc` states an equation such as "decrypting an encryption returns the plaintext", and the tool derives
+what the attacker can compute. This ignores block modes, padding and implementation bugs, but it is precise
+enough for protocol-logic flaws.
 
-## 4. Procedure and results
+### 4.2 Processes and event instrumentation
 
-### 4.1 Installation
+The course model writes both parties as repeatable processes and places events at key points:
 
-ProVerif 2.05 and Graphviz were installed and checked with `proverif --help`:
+```proverif
+let processA(pkB: pkey, skA: skey) =
+  in(c, pkX: pkey);                 (* "B's public key" taken from the channel *)
+  event beginBparam(pkX);
+  new Na: bitstring;
+  out(c, aenc((Na, pk(skA)), pkX));
+  in(c, m: bitstring);
+  let (=Na, NX) = adec(m, skA) in
+  out(c, aenc(NX, pkX));
+  if pkX = pkB then
+    event endAparam(pk(skA));       (* A "finishes" only if pkX = pkB *)
+  ...
 
-![Original lab record (figure 1)](../docs/images/original/fig01.png)
+let processB(pkA: pkey, skB: skey) =
+  in(c, m: bitstring);
+  let (NY, pkY) = adec(m, skB) in
+  event beginAparam(pkY);
+  new Nb: bitstring;
+  out(c, aenc((NY, Nb), pkY));
+  in(c, m3: bitstring);
+  if Nb = adec(m3, skB) then
+    if pkY = pkA then
+      event endBparam(pk(skB));
+  ...
+```
 
-### 4.2 Auditing `NS.pv`
+Two details shape how the results must be read:
 
-The course model was read first to understand the message flow and the position of the events:
+1. A performs no check when it receives `pkX`; `event beginBparam(pkX)` records "A believes the peer owns this key";
+2. `endAparam` carries **A's own key** `pk(skA)`, while `beginAparam` carries **the peer key** `pkY` that B received.
+   The two parameters are not symmetric, so this query being true only means the events can correspond in
+   honest runs — it cannot be read as "A authenticates B".
 
-![Original lab record (figure 2)](../docs/images/original/fig02.png)
+### 4.3 Queries
 
-It defines begin/end events for both parties, four private secrets and six queries: responder
-authentication, initiator authentication, and the secrecy of the four nonces.
+```proverif
+query x: pkey; inj-event(endBparam(x)) ==> inj-event(beginBparam(x)).
+query x: pkey; inj-event(endAparam(x)) ==> inj-event(beginAparam(x)).
+query attacker(secretANa); attacker(secretANb);
+      attacker(secretBNa); attacker(secretBNb).
+```
 
-### 4.3 Reproducing the attack
+Once the model is written, everything reduces to the answers of these six queries.
 
-Running `proverif NS.pv`:
+### 4.4 Three modelling traps
 
-![Original lab record (figure 3)](../docs/images/original/fig03.png)
+- **Vacuity**: an unreachable `end` makes the correspondence trivially true;
+- **Same-process comparison**: placing `begin` and `end` in one process makes the query always true
+  without checking the peer;
+- **Inconsistent parameter semantics**: the two sides record different things, so the verdict cannot be interpreted.
 
-The man-in-the-middle attack found by ProVerif:
+These three traps reappear in sections 6 and 8.
 
-![MITM attack](../docs/images/mitm-attack.png)
+## 5. Finding and reading the attack
 
-1. A receives the attacker's key `pk(a)` (posing as B) and sends `{Na, pkA}pka`;
-2. the attacker decrypts `(Na, pkA)` and forwards it encrypted under `pkB`;
-3. B decrypts, replies `{Na, Nb}pkA`;
-4. the attacker forwards this message to A unchanged;
-5. A decrypts and replies `{Nb}pka`;
-6. the attacker decrypts `Nb`, sends `{Nb}pkB` to B, B accepts and sends its two secrets, which the
-   attacker decrypts with the nonces it already knows.
+### 5.1 Running the tool
 
-Query output:
+![ProVerif version](../docs/images/runs/run-01-version.png)
+
+`proverif src/NS.pv` finds an attack trace immediately:
+
+![NS.pv attack trace](../docs/images/runs/run-02-ns-trace.png)
+
+### 5.2 Reading the trace line by line
+
+![Man-in-the-middle attack](../docs/images/mitm-attack.png)
+
+1. `in(c, pk(a))`: the "B's key" A receives is actually the attacker's `pk(a)`;
+2. A sends `aenc((Na,pkA), pk(a))` and fires `beginBparam(pk(a))`;
+3. the attacker decrypts `(Na, pkA)` with `sk(a)` and forwards it encrypted under the real `pkB`;
+4. B decrypts, fires `beginAparam(pkA)`, and replies `aenc((Na,Nb), pkA)`;
+5. the attacker forwards this message unchanged; A decrypts and replies `aenc(Nb, pk(a))`;
+6. the attacker decrypts `Nb`, encrypts it under `pkB` and sends it to B;
+7. B accepts, fires `endBparam(pkB)`, and sends its two secrets;
+8. the attacker decrypts `secretBNa` and `secretBNb` with the nonces it already knows.
+
+The point is that **B believes it is talking to A the whole time**, while A really is talking to "the owner of
+the key it received" — which simply is not B. Nothing in the protocol lets A notice.
+
+### 5.3 Reading the query results
+
+![NS.pv verification summary](../docs/images/runs/run-03-ns-summary.png)
 
 ```text
 Query inj-event(endBparam(x)) ==> inj-event(beginBparam(x)) is false.
@@ -95,82 +189,209 @@ Query not attacker(secretBNa[]) is false.
 Query not attacker(secretBNb[]) is false.
 ```
 
-So **responder authentication fails and both responder nonces leak**, while the initiator's secrets stay secret.
-Note that A never fires `endAparam` in this trace (it stops as soon as the received key is not `pkB`), so
-"initiator authentication holds" only says the correspondence is valid for honest runs.
+- **Responder authentication fails**: B's final `beginBparam` does not correspond — B believes the peer is the
+  owner of `pk(a)`, while A believes the peer is B;
+- **Both responder nonces leak**: `Na` and `Nb` both appear in messages the attacker can decrypt;
+- **A's secrets stay secret**: A stops as soon as `pkX = pkB` fails, so it never reaches the two `out` statements.
+  That is also why the `endAparam` query is `true`: A never fires it in this trace.
+  So "initiator authentication holds" does not mean "the attack does not affect A"; it only says the
+  correspondence is valid for honest runs.
 
-### 4.4 Fixing the protocol
+This is the classical NS conclusion: **authentication breaks in one direction, but the secrecy loss is real**.
 
-The fix binds identity to key: public keys are no longer read from the channel directly, but obtained from
-a certificate `sign((id, pk), skCA)` issued by a CA and verified before use.
+## 6. Designing the fix
 
-![Original lab record (figure 4, original NSfix output)](../docs/images/original/fig04.png)
+### 6.1 Principle: bind identity to key
 
-Note: the original `NSfix.pv` turned out to be **vacuous** on re-run (the certificate check never worked);
-it has been rewritten, see 5.
+The root cause is not weak encryption but the fact that A cannot tell whose key it holds. The fix must provide
+an **authenticated binding between identity and public key**. The course model uses a certificate authority:
 
-### 4.5 The five variants
+```proverif
+(* the CA signs (identity, public key) certificates *)
+out(c, sign((idA, pkA), skCA));
+out(c, sign((idB, pkB), skCA));
 
-| Variant | Mechanism | Re-run result |
+(* A accepts only a certificate that belongs to B *)
+in(c, certB: bitstring);
+let (=idB, pkB: pkey) = checksign(certB, pkCA) in
+```
+
+Two details decide whether the fix works:
+
+1. `pkCA` must really be `spk(skCA)`, otherwise `checksign` never reduces;
+2. certificates must be built as **pairs** `(id, pk)` and matched as pairs.
+
+### 6.2 Verifying the fix
+
+![NSfix verification](../docs/images/runs/run-04-nsfix.png)
+
+Both authentication directions and all four secrets hold; the reachability queries (`not event(...) is false`)
+confirm the `end` events really happen, so this is not vacuity.
+
+### 6.3 Why "all queries true" does not mean "fixed"
+
+Compare three counterexamples:
+
+| Symptom | What it looks like | How to detect |
 |---|---|---|
-| `var1` | compact model, same as `NS.pv` | identical attack |
-| `var2` | key server + dynamic registration | malicious host registration still enables a MITM |
-| `var3` | richer interaction and full events | full-event correspondence fails |
-| `var4` | registration limited to non-A/B hosts | other hosts can still be registered; reflection trace |
-| `var5` | no server, raw public-key exchange | degrades to the var1 MITM |
+| certificate check never reduces | all `end` events unreachable, everything "true" | add `query event(endX(...))` and check reachability |
+| session ids differ on the two sides | cross-party queries fail, same-process queries still true | move `end`/`begin` to different parties and compare parameters |
+| session key never transmitted | nobody can decrypt, secrecy is vacuous | ask "how does the peer obtain this key?" |
 
-Original records (figures 5–13: var1 result, var2 trace and fix result, var3/var4/var5 models and results):
+In all three cases the tool prints "true", yet nothing has been verified.
+Designing the queries is half of formal analysis: with the wrong query, the tool only gives you a nice illusion.
 
-![Original lab record (figure 5)](../docs/images/original/fig05.png)
+## 7. The five variants: playing with key distribution
 
-![Original lab record (figure 6)](../docs/images/original/fig06.png)
+### 7.1 Variants and differences
 
-![Original lab record (figure 7)](../docs/images/original/fig07.png)
+| Variant | Mechanism | Problem it targets | Re-run result |
+|---|---|---|---|
+| `var1` | compact model isomorphic to `NS.pv` | control | identical attack |
+| `var2` | key server `processS` + dynamic registration `processK` | replace raw keys by signed (host → key) certificates | still broken by a MITM |
+| `var3` | richer interaction, full events (`endBfull`, ...) | express authentication with full parameters | full-event correspondence fails |
+| `var4` | registration limited to non-A/B hosts, `choosekey` | restrict which names the attacker can register | reflection trace still appears |
+| `var5` | no server, raw key exchange | control for the "no certificate" case | degrades to the var1 attack |
 
-![Original lab record (figure 8)](../docs/images/original/fig08.png)
+### 7.2 Why registration is hard
 
-![Original lab record (figure 9)](../docs/images/original/fig09.png)
+The registration process of `var2` is essentially:
 
-![Original lab record (figure 10)](../docs/images/original/fig10.png)
+```proverif
+let processK =
+  in(c, (h: host, k: pkey));
+  insert keys(h, k).
+```
 
-![Original lab record (figure 11)](../docs/images/original/fig11.png)
+It lets **any host name be bound to any public key**. The attacker registers `a_3 ↦ pk(a_9)` and makes A talk
+to `a_3`; the server dutifully signs "the key of `a_3` is `pk(a_9)`".
 
-![Original lab record (figure 12)](../docs/images/original/fig12.png)
+![var2 verification summary](../docs/images/runs/run-06-var2-summary.png)
 
-![Original lab record (figure 13)](../docs/images/original/fig13.png)
+The counterexample contains `get keys(a_3, pk(a_9))`, after which the attacker relays A's messages to B.
+The original report described this step as "registering a host name bound to Bob's key"; the counterexample
+actually binds the attacker's own key.
 
-## 5. Re-run and corrections
+`var3`/`var4` add full events, but the issue remains: `endBfull` and `beginBfull` do not correspond.
+Authentication is not just "encryption was correct"; both parties must agree on **identity, session and nonces**.
 
-All 11 models (6 vulnerable, 5 fixed) were re-run with ProVerif 2.05. Three of the fixes did not hold:
+## 8. Re-check: corrections to the original report
 
-| Model | Original report | Re-run |
-|---|---|---|
-| `NSfix` | sound | **Vacuous**: `ca` and `sk(sskCA)` are unrelated and certificates were built with `cert()` but matched as pairs, so all four events were unreachable; rewritten |
-| `var2fix` | sound | Sound, but the original queries compared `beginB/endB` in one process (tautology); switched to cross-party queries |
-| `var3fix` | sound | **Not sound**: the responder generated its own session id; now reuses the initiator's |
-| `var4fix` | sound | Sound (its queries were already cross-party); reachability checks added |
-| `var5fix` | sound | **Secrecy was vacuous**: secrets were encrypted under a `sessionKey` that was never transmitted; now uses `Nb` |
+The original report concluded that "all five fixes finally meet the security requirements".
+Re-running them with the same ProVerif version shows that three of the five do not.
 
-Two conventions also need care:
+### 8.1 `NSfix`: the certificate check never worked
 
-- in `NS.pv`, `var2` and `var5`, `endAparam` records the initiator's **own** key (`var2` hard-codes `A`),
-  so it cannot be read as "the initiator authenticates the responder";
-- the var2 counterexample binds the attacker's own key (`get keys(a_3, pk(a_9))`), not Bob's key as the
-  original report stated.
+Original model:
 
-The corrected models live in [`src/fixed/`](../src/fixed) and all models can be re-run with
-[`verify.ps1`](../verify.ps1):
+```proverif
+free ca: spkey.                (* CA public key *)
+free sskCA: sskey [private].   (* CA private key *)
+fun cert(identity, pkey): bitstring.
+let (idX: identity, pkX: pkey) = checksign(certX, ca) in
+```
+
+Two bugs:
+
+1. `ca` and `spk(sskCA)` are unrelated free names, so `checksign(sign(m, sskCA), ca)` never reduces;
+2. certificates are built with `cert(id, pk)` but matched as the pair `(id, pk)`.
+
+Result: `beginBparam`, `endAparam`, `beginAparam` and `endBparam` were **all unreachable**, and all six
+queries were vacuously true. The corrected model generates `pkCA = spk(skCA)` in `process`, signs
+`sign((id, pk), skCA)`, and uses initiator-view/responder-view event parameters; only then does the
+two-way authentication really hold.
+
+### 8.2 `var3fix`: different session ids
+
+```proverif
+let processResponder(...) =
+    new sessionId: nonce;      (* the responder generates its own session id *)
+```
+
+The initiator uses its own `sessionId`, so the two are essentially never equal and cross-party queries must
+fail. The original query compared `endB` and `beginB` inside one process, hiding the problem.
+Reusing the initiator's `sessionId` fixes it.
+
+### 8.3 `var5fix`: the session key was never transmitted
+
+```proverif
+new sessionKey: bitstring;
+out(c, senc(secretA, sessionKey))
+```
+
+`sessionKey` is neither sent to the peer nor derived from a shared nonce, so the attacker could never decrypt:
+the secrecy query was vacuously true. Using the shared `Nb` as the session key keeps the result true, but now
+it is meaningful.
+
+### 8.4 `var2fix`: a tautological query
+
+The original `endB(i,r,s) ==> beginB(i,r,s)` placed both events in the initiator process, so it holds whenever
+the process finishes. Switching to the cross-party `endB(i,r,s) ==> beginA(r,i,s)` still holds, which shows the
+repair itself is valid — the original query simply tested nothing.
+
+### 8.5 Re-run results after the corrections
+
+![var3fix verification after repair](../docs/images/runs/run-05-var3fix.png)
+
+All 11 models (6 vulnerable, 5 fixed) can now be re-run with [`verify.ps1`](../verify.ps1):
 
 ```powershell
 .\verify.ps1
 ```
 
-## 6. Conclusion
+## 9. Conclusions and method
 
-- ProVerif only needs an abstraction of the primitives and the message flow, and then searches for attacks
-  automatically — far faster than manual code review;
-- the lesson of NS is that identity must be strongly bound to the public key: even with a key server or
-  certificates, a registration step that lets any host name be bound to any key brings the MITM back;
-- a fix cannot be accepted from query outputs alone. One must also check that the authenticated events are
-  reachable, that the authentication queries are cross-party, and that the key protecting the secrets is
-  really shared by both parties — exactly the three defects found here.
+### 9.1 Three lessons for protocol design
+
+1. **Identity and public key must be authenticated and bound inside the protocol.** As long as A accepts an
+   arbitrary key as "B's", the MITM works;
+2. **Key distribution and registration matter as much as the protocol body.** Correct certificate signing does
+   not help if registration allows any binding;
+3. **Authentication requires agreement on identity, session and nonces**, not merely unbroken encryption.
+
+### 9.2 A reusable analysis workflow
+
+1. state the threat model (Dolev-Yao here);
+2. abstract the protocol into processes, keeping only algebraic properties of the primitives;
+3. instrument events and express authentication as correspondences;
+4. run the tool, read the counterexample, and translate every step back into protocol terms;
+5. fix the protocol and verify again;
+6. **check the verification itself**: events reachable, queries cross-party, keys really shared.
+
+Steps 5 and 6 are the easiest to skip, and they are where this re-check found the problems.
+
+### 9.3 Limitations
+
+- the model covers protocol logic, not implementations (padding, timing, side channels);
+- unbounded verification in ProVerif relies on approximations; conclusions hold "in the model";
+- the choice of event parameters directly affects how results can be interpreted.
+
+## Appendix: original lab records
+
+Terminal screenshots from the first run of the experiment (2025), kept as a process record (figures 1–13).
+
+![Original record, figure 1](../docs/images/original/fig01.png)
+
+![Original record, figure 2](../docs/images/original/fig02.png)
+
+![Original record, figure 3](../docs/images/original/fig03.png)
+
+![Original record, figure 4](../docs/images/original/fig04.png)
+
+![Original record, figure 5](../docs/images/original/fig05.png)
+
+![Original record, figure 6](../docs/images/original/fig06.png)
+
+![Original record, figure 7](../docs/images/original/fig07.png)
+
+![Original record, figure 8](../docs/images/original/fig08.png)
+
+![Original record, figure 9](../docs/images/original/fig09.png)
+
+![Original record, figure 10](../docs/images/original/fig10.png)
+
+![Original record, figure 11](../docs/images/original/fig11.png)
+
+![Original record, figure 12](../docs/images/original/fig12.png)
+
+![Original record, figure 13](../docs/images/original/fig13.png)

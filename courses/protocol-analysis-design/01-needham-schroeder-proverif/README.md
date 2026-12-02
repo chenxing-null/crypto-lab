@@ -62,7 +62,7 @@ proverif src\fixed\NSfix.pv
 
 原报告“5 个修复版本全部达到安全要求”的结论并不成立：`NSfix` 证书校验从未生效（查询空真）、
 `var3fix` 两端会话号不一致、`var5fix` 的会话密钥从未传输；`var2fix` 的查询则是同义反复。
-三个模型已修正，全部查询统一为跨方语义，详见[报告](report/report.md)第 5 节。
+三个模型已修正，全部查询统一为跨方语义，详见[报告](report/report.md)第 8 节。
 
 ## 报告与截图
 
@@ -70,5 +70,6 @@ proverif src\fixed\NSfix.pv
 |---|---|
 | 完整报告（中文） | [`report/report.md`](report/report.md) |
 | Full report (English) | [`report/report.en.md`](report/report.en.md) |
-| 原始实验截图（图 1–13） | [`docs/images/original/`](docs/images/original/) |
 | 协议流程图 | [`docs/images/`](docs/images/) |
+| 本次复跑截图 | [`docs/images/runs/`](docs/images/runs/) |
+| 原始实验记录（附录，图 1–13） | [`docs/images/original/`](docs/images/original/) |

@@ -65,7 +65,7 @@ The original claim that "all five fixes meet the security requirements" does not
 check in `NSfix` never worked (vacuous queries), the two sides of `var3fix` used different session ids,
 and `var5fix` encrypted its secrets under a session key that was never transmitted. `var2fix` compared
 events of the same process, which is a tautology. Three models were corrected and every query now uses
-cross-party semantics; see section 5 of the [report](report/report.en.md).
+cross-party semantics; see section 8 of the [report](report/report.en.md).
 
 ## Report and screenshots
 
@@ -73,5 +73,6 @@ cross-party semantics; see section 5 of the [report](report/report.en.md).
 |---|---|
 | Full report (English) | [`report/report.en.md`](report/report.en.md) |
 | 完整报告（中文） | [`report/report.md`](report/report.md) |
-| Original lab screenshots (figures 1–13) | [`docs/images/original/`](docs/images/original/) |
 | Protocol diagrams | [`docs/images/`](docs/images/) |
+| Re-run screenshots | [`docs/images/runs/`](docs/images/runs/) |
+| Original lab records (appendix, figures 1–13) | [`docs/images/original/`](docs/images/original/) |
