@@ -71,3 +71,13 @@ bin/
 
 # experiment 6 generated capture data
 courses/protocol-analysis-design/06-traffic-analysis/data/*.csv
+
+# experiment 8 build/run artifacts
+courses/cryptographic-engineering/08-tls-provider/alice
+courses/cryptographic-engineering/08-tls-provider/bob
+courses/cryptographic-engineering/08-tls-provider/gcm_test
+courses/cryptographic-engineering/08-tls-provider/sha_mini
+courses/cryptographic-engineering/08-tls-provider/sha_prov.so
+courses/cryptographic-engineering/08-tls-provider/server_storage/
+courses/cryptographic-engineering/08-tls-provider/client_archive/
+courses/cryptographic-engineering/08-tls-provider/client_upload/
