@@ -32,7 +32,7 @@
 | 01 AES-128-CTR（AES-NI + 16 线程） | 22.4 GB/s（8 MB） | 10.2 GB/s（单线程） | 约 2.2 倍（线程数不同） |
 | 01 同上，同样 16 线程切分 | 18.3 GB/s（1 GB） | 15.3 GB/s | 约 1.2 倍（同口径） |
 
-其余实验未超过 OpenSSL：SHA-256（SHA-NI）1934 vs 1921 MB/s 基本持平；RSA 0.68 vs 0.445 ms/op、GPU AES 10.3 vs 12.7 GB/s 更慢。DES-CBC 程序级曾测得 102.6 vs 90.0 MB/s，但 EVP 同口径为 71.8 vs 93.9 MB/s，优势未复现，暂不计入。
+其余实验未超过 OpenSSL：SHA-256（SHA-NI）1934 vs 1921 MB/s 基本持平；RSA 0.68 vs 0.445 ms/op、GPU AES 10.3 vs 12.7 GB/s 更慢。DES-CBC 复核后低于 OpenSSL（约 60–65 vs 83 MB/s），不计入。
 
 ## 实验目录结构
 

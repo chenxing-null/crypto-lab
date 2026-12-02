@@ -42,11 +42,13 @@ $env:OPENSSL_MODULES = $PWD
 
 | Variant | Throughput | vs lookup table |
 |---|---:|---:|
-| Table | 3.5 MB/s | 1× |
-| T-table | 63.0 MB/s | 17.8× |
-| T-table pro | 69.2 MB/s | 19.6× |
-| Final | 102.6 MB/s | 29.1× |
-| OpenSSL DES-CBC | 90.0 MB/s | 25.5× |
+| Table | 3.2 MB/s | 1× |
+| T-table | 57.1 MB/s | 17.9× |
+| T-table pro | 64.8 MB/s | 20.3× |
+| Final | 60.1 MB/s | 18.8× |
+| OpenSSL DES-CBC | 83.1 MB/s | 26.0× |
+
+The T-table optimisation and the final version are close, and both are below OpenSSL's DES-CBC.
 
 Timing side channel: the same plaintext under two keys differs by up to 12 μs (about 67 % of the faster run); with a fixed key, changing the fill byte moves the time between 27 and 49 μs.
 

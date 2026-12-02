@@ -90,7 +90,7 @@ Left: throughput versus input size for table vs T-table; middle: throughput at 1
 | 1 MB | 3.53 MB/s | 59.9 MB/s | 17.0× |
 | 10 MB | 3.53 MB/s | 64.3 MB/s | 18.2× |
 | 100 MB | 3.56 MB/s | 64.9 MB/s | 18.2× |
-| 1 GB | 3.53 MB/s | 63.0 MB/s | 17.8× |
+| 1 GB | 3.2 MB/s | 57.1 MB/s | 17.9× |
 
 Merging 8 S-box lookups and the 32-bit P permutation into 8 32-bit lookups gives a stable **~18×** improvement; for large inputs both variants flatten out, so the per-block cost is now fixed.
 
@@ -98,13 +98,13 @@ Merging 8 S-box lookups and the 32-bit P permutation into 8 32-bit lookups gives
 
 | Variant | Time (s) | Throughput (MB/s) |
 |---|---:|---:|
-| Table | 290.5 | 3.5 |
-| T-Table | 16.27 | 63.0 |
-| T-Table-pro | 14.80 | 69.2 |
-| Final | 9.98 | 102.6 |
-| OpenSSL | 11.38 | 90.0 |
+| Table | 320.0 | 3.2 |
+| T-Table | 17.9 | 57.1 |
+| T-Table-pro | 15.8 | 64.8 |
+| Final | 17.0 | 60.1 |
+| OpenSSL | 12.3 | 83.1 |
 
-The final version uses SP tables and rotated halves to cut even more permutation work and slightly exceeds OpenSSL's DES-CBC (about 1.14×).
+The T-table optimisation and the final version are close (about 65 / 60 MB/s), and both remain below OpenSSL's DES-CBC (about 83 MB/s). Values are averages of several runs; machine load causes about 10 % variation.
 
 ### 6.3 Charts
 
@@ -180,8 +180,8 @@ With the same key, merely changing the fill byte moves the time between 27 and 4
 
 ## 9. Conclusions
 
-1. T-tables raise DES-CBC throughput from about 3.5 MB/s to about 63 MB/s (**≈18×**), a classic software optimisation for block ciphers;
-2. Further work (precomputed IP/FP, unrolled rounds, SP tables with rotated halves) reaches 102 MB/s, ahead of OpenSSL's DES-CBC;
+1. T-tables raise DES-CBC throughput from about 3.2 MB/s to about 57 MB/s (**≈18×**), a classic software optimisation for block ciphers;
+2. Further work (precomputed IP/FP, unrolled rounds, SP tables with rotated halves) raises throughput to about 60–65 MB/s, still below OpenSSL's DES-CBC (about 83 MB/s);
 3. The speed comes at the cost of a **timing side channel**: the same plaintext under different keys differs by up to about 67 %;
 4. Getting both speed and side-channel resistance requires constant-time code — exactly what the bit-sliced implementation in experiment 3 provides.
 
