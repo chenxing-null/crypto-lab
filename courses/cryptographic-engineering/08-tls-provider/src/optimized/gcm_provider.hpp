@@ -44,7 +44,9 @@ struct GcmCtx {
     __m128i rk[11];
     uint8_t H[16];
     uint8_t J0[16];
-    uint8_t Y[16];
+    __m128i shash;
+    __m128i shash2, shash3, shash4, shash5, shash6, shash7, shash8;
+    __m128i Yle;
     uint8_t tag[16];
     int tag_set;
 
@@ -63,7 +65,6 @@ struct GcmCtx {
     int mode;
     int have_key;
     uint8_t key_cache[16];
-    uint8_t *tab;
 };
 
 /* ---------------- AES-128 ---------------- */
@@ -113,67 +114,117 @@ static inline void gcm_aes8(__m128i x[8], const __m128i *rk)
         x[k] = _mm_aesenclast_si128(x[k], rk[10]);
 }
 
-/* ---------------- GHASH：8 位位置表 ---------------- */
+/* ---------------- GHASH：PCLMUL（移植自 Linux ghash-clmulni） ---------------- */
 
-static inline void gcm_mulx(uint8_t h[16])
+static inline __m128i gcm_bswap(__m128i v)
 {
-    uint8_t carry = h[15] & 1;
-    for (int i = 15; i > 0; i--)
-        h[i] = (uint8_t)((h[i] >> 1) | (h[i - 1] << 7));
-    h[0] >>= 1;
-    if (carry)
-        h[0] ^= 0xE1;
+    const __m128i mask = _mm_setr_epi8(15, 14, 13, 12, 11, 10, 9, 8,
+                                       7, 6, 5, 4, 3, 2, 1, 0);
+    return _mm_shuffle_epi8(v, mask);
 }
 
-static void gcm_build_table(GcmCtx *c)
+/* data、shash 均为字节序翻转后的 128 位值 */
+static inline __m128i gcm_gf_mul_ble(__m128i data, __m128i shash)
 {
-    uint8_t base[16];
-    memcpy(base, c->H, 16);
+    __m128i t1 = data;
+    __m128i t2 = _mm_shuffle_epi32(data, 0x4e);
+    __m128i t3 = _mm_shuffle_epi32(shash, 0x4e);
+    t2 = _mm_xor_si128(t2, data);
+    t3 = _mm_xor_si128(t3, shash);
 
-    for (int j = 0; j < 16; j++) {
-        uint8_t basis[8][16];
-        memcpy(basis[0], base, 16);
-        for (int k = 1; k < 8; k++) {
-            memcpy(basis[k], basis[k - 1], 16);
-            gcm_mulx(basis[k]);
-        }
-        for (int v = 0; v < 256; v++) {
-            uint8_t *dst = c->tab + (j * 256 + v) * 16;
-            memset(dst, 0, 16);
-            for (int k = 0; k < 8; k++)
-                if (v & (0x80 >> k))
-                    for (int b = 0; b < 16; b++)
-                        dst[b] ^= basis[k][b];
-        }
+    __m128i d0 = _mm_clmulepi64_si128(data, shash, 0x00);
+    __m128i d1 = _mm_clmulepi64_si128(t1, shash, 0x11);
+    __m128i dm = _mm_clmulepi64_si128(t2, t3, 0x00);
+    dm = _mm_xor_si128(dm, _mm_xor_si128(d0, d1));
+
+    d0 = _mm_xor_si128(d0, _mm_slli_si128(dm, 8));
+    d1 = _mm_xor_si128(d1, _mm_srli_si128(dm, 8));
+
+    /* reduction, phase 1 */
+    __m128i t = _mm_slli_epi64(d0, 1);
+    t = _mm_xor_si128(t, d0);
+    t = _mm_slli_epi64(t, 5);
+    t = _mm_xor_si128(t, d0);
+    t = _mm_slli_epi64(t, 57);
+    d0 = _mm_xor_si128(d0, _mm_slli_si128(t, 8));
+    d1 = _mm_xor_si128(d1, _mm_srli_si128(t, 8));
+
+    /* reduction, phase 2 */
+    t = _mm_srli_epi64(d0, 5);
+    t = _mm_xor_si128(t, d0);
+    t = _mm_srli_epi64(t, 1);
+    t = _mm_xor_si128(t, d0);
+    t = _mm_srli_epi64(t, 1);
+    d1 = _mm_xor_si128(d1, t);
+    return _mm_xor_si128(d0, d1);
+}
+
+/* H 为 GCM 大端字节序；计算 H<<1 mod poly（Linux 内核的 shash） */
+static void gcm_make_shash(GcmCtx *c)
+{
+    uint64_t a = 0, b = 0;
+    for (int i = 0; i < 8; i++) {
+        a = (a << 8) | c->H[i];
+        b = (b << 8) | c->H[i + 8];
+    }
+    uint64_t sa = (b << 1) | (a >> 63);
+    uint64_t sb = (a << 1) | (b >> 63);
+    if (a >> 63)
+        sb ^= (uint64_t)0xc2 << 56;
+
+    uint64_t tmp[2] = { sa, sb };
+    c->shash = _mm_loadu_si128((const __m128i *)tmp);
+}
+
+static void gcm_ghash_blocks(GcmCtx *c, const uint8_t *ct, size_t nblocks)
+{
+    size_t i = 0;
+    while (nblocks - i >= 8) {
+        __m128i x[8];
         for (int k = 0; k < 8; k++)
-            gcm_mulx(base);
+            x[k] = gcm_bswap(_mm_loadu_si128((const __m128i *)(ct + 16 * (i + k))));
+        __m128i acc = gcm_gf_mul_ble(_mm_xor_si128(c->Yle, x[0]), c->shash8);
+        acc = _mm_xor_si128(acc, gcm_gf_mul_ble(x[1], c->shash7));
+        acc = _mm_xor_si128(acc, gcm_gf_mul_ble(x[2], c->shash6));
+        acc = _mm_xor_si128(acc, gcm_gf_mul_ble(x[3], c->shash5));
+        acc = _mm_xor_si128(acc, gcm_gf_mul_ble(x[4], c->shash4));
+        acc = _mm_xor_si128(acc, gcm_gf_mul_ble(x[5], c->shash3));
+        acc = _mm_xor_si128(acc, gcm_gf_mul_ble(x[6], c->shash2));
+        acc = _mm_xor_si128(acc, gcm_gf_mul_ble(x[7], c->shash));
+        c->Yle = acc;
+        i += 8;
     }
-}
-
-static inline void gcm_ghash_mul(GcmCtx *c, uint8_t y[16])
-{
-    uint8_t z[16];
-    memset(z, 0, 16);
-    for (int j = 0; j < 16; j++) {
-        const uint8_t *row = c->tab + (j * 256 + y[j]) * 16;
-        for (int b = 0; b < 16; b++)
-            z[b] ^= row[b];
+    while (nblocks - i >= 4) {
+        __m128i x0 = gcm_bswap(_mm_loadu_si128((const __m128i *)(ct + 16 * (i + 0))));
+        __m128i x1 = gcm_bswap(_mm_loadu_si128((const __m128i *)(ct + 16 * (i + 1))));
+        __m128i x2 = gcm_bswap(_mm_loadu_si128((const __m128i *)(ct + 16 * (i + 2))));
+        __m128i x3 = gcm_bswap(_mm_loadu_si128((const __m128i *)(ct + 16 * (i + 3))));
+        __m128i a = gcm_gf_mul_ble(_mm_xor_si128(c->Yle, x0), c->shash4);
+        __m128i b = gcm_gf_mul_ble(x1, c->shash3);
+        __m128i d = gcm_gf_mul_ble(x2, c->shash2);
+        __m128i e = gcm_gf_mul_ble(x3, c->shash);
+        c->Yle = _mm_xor_si128(_mm_xor_si128(a, b), _mm_xor_si128(d, e));
+        i += 4;
     }
-    memcpy(y, z, 16);
+    for (; i < nblocks; i++) {
+        __m128i in = _mm_loadu_si128((const __m128i *)(ct + 16 * i));
+        c->Yle = _mm_xor_si128(c->Yle, gcm_bswap(in));
+        c->Yle = gcm_gf_mul_ble(c->Yle, c->shash);
+    }
 }
 
 static inline void gcm_ghash_block(GcmCtx *c, const uint8_t x[16])
 {
-    for (int i = 0; i < 16; i++)
-        c->Y[i] ^= x[i];
-    gcm_ghash_mul(c, c->Y);
+    __m128i in = _mm_loadu_si128((const __m128i *)x);
+    c->Yle = _mm_xor_si128(c->Yle, gcm_bswap(in));
+    c->Yle = gcm_gf_mul_ble(c->Yle, c->shash);
 }
 
 /* ---------------- 上下文 ---------------- */
 
 static void gcm_reset_state(GcmCtx *c)
 {
-    memset(c->Y, 0, 16);
+    c->Yle = _mm_setzero_si128();
     memset(c->tag, 0, 16);
     c->tag_set = 0;
     c->aad_buf = 0;
@@ -193,11 +244,14 @@ static int gcm_set_key(GcmCtx *c, const uint8_t *key)
     gcm_expand_key(c, key);
     __m128i h = gcm_aes1(_mm_setzero_si128(), c->rk);
     _mm_storeu_si128((__m128i *)c->H, h);
-    if (c->tab == NULL)
-        c->tab = (uint8_t *)aligned_alloc(16, 16 * 256 * 16);
-    if (c->tab == NULL)
-        return 0;
-    gcm_build_table(c);
+    gcm_make_shash(c);
+    c->shash2 = gcm_gf_mul_ble(c->shash, c->shash);
+    c->shash3 = gcm_gf_mul_ble(c->shash2, c->shash);
+    c->shash4 = gcm_gf_mul_ble(c->shash3, c->shash);
+    c->shash5 = gcm_gf_mul_ble(c->shash4, c->shash);
+    c->shash6 = gcm_gf_mul_ble(c->shash5, c->shash);
+    c->shash7 = gcm_gf_mul_ble(c->shash6, c->shash);
+    c->shash8 = gcm_gf_mul_ble(c->shash7, c->shash);
     c->have_key = 1;
     return 1;
 }
@@ -287,17 +341,26 @@ static void gcm_ctr_crypt(GcmCtx *c, const uint8_t *in, uint8_t *out, size_t inl
 static void gcm_ghash_ct(GcmCtx *c, const uint8_t *ct, size_t len)
 {
     size_t i = 0;
-    while (i < len) {
+    if (c->ct_buf > 0) {
         size_t take = 16 - c->ct_buf;
-        if (take > len - i)
-            take = len - i;
-        memcpy(c->ctbuf + c->ct_buf, ct + i, take);
+        if (take > len)
+            take = len;
+        memcpy(c->ctbuf + c->ct_buf, ct, take);
         c->ct_buf += take;
         i += take;
         if (c->ct_buf == 16) {
             gcm_ghash_block(c, c->ctbuf);
             c->ct_buf = 0;
         }
+    }
+    size_t nb = (len - i) / 16;
+    if (nb > 0) {
+        gcm_ghash_blocks(c, ct + i, nb);
+        i += nb * 16;
+    }
+    if (i < len) {
+        memcpy(c->ctbuf, ct + i, len - i);
+        c->ct_buf = len - i;
     }
 }
 
@@ -376,7 +439,7 @@ static int gcm_final(GcmCtx *c, uint8_t *out, size_t *outl, size_t outsize)
 
     __m128i j0 = _mm_loadu_si128((const __m128i *)c->J0);
     __m128i mask = gcm_aes1(j0, c->rk);
-    __m128i y = _mm_loadu_si128((const __m128i *)c->Y);
+    __m128i y = gcm_bswap(c->Yle);
     uint8_t tag[16];
     _mm_storeu_si128((__m128i *)tag, _mm_xor_si128(y, mask));
 
@@ -426,7 +489,6 @@ static void gcm_freectx(void *vctx)
 {
     GcmCtx *c = (GcmCtx *)vctx;
     if (c) {
-        free(c->tab);
         free(c);
     }
 }
@@ -440,14 +502,6 @@ static void *gcm_dupctx(void *vctx)
     if (d == NULL)
         return NULL;
     *d = *c;
-    if (c->tab) {
-        d->tab = (uint8_t *)aligned_alloc(16, 16 * 256 * 16);
-        if (d->tab == NULL) {
-            free(d);
-            return NULL;
-        }
-        memcpy(d->tab, c->tab, 16 * 256 * 16);
-    }
     return d;
 }
 

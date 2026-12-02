@@ -1,30 +1,42 @@
-# Experiment 8: injecting custom primitives into TLS 1.3
+# Experiment 8: mounting custom primitives in TLS 1.3
 
 [简体中文](README.md) | **English**
 
 ![Overview](docs/images/overview.png)
 
-## Goal
+## Background
 
-Inject the custom primitives from experiments 1–7 into TLS 1.3 through an OpenSSL 3 Provider, and apply the result to IEC 104 telemetry upload: a client (Bob) uploads files periodically, and a server (Alice) receives, verifies and stores them.
+Lecture 08 is “how to use customised cryptographic algorithms in a TLS secure connection”. It covers the TLS 1.3 record layer and handshake, the orthogonal cipher-suite design, and the OpenSSL 3 Provider mechanism: **keep the standard suite name and swap the underlying primitive through property queries**. The business scenario is power-IoT meter data collection: an edge client (Bob) reports telemetry, a gateway (Alice) receives and stores it, with mTLS, an AEAD channel and a whitelist.
 
 ## What this experiment does
 
-1. **Rewrites the AES-128-GCM provider** (`src/optimized/gcm_provider.hpp`): tag verification, explicit counter, 8-bit table GHASH, eight-block AES-NI;
-2. **Both TLS 1.3 peers hit the custom provider**: `EVP_CIPHER_get0_provider` reports `AES-128-GCM <- custom_gcm`; handshake and transfer succeed;
-3. **Hardens the upload protocol**: SHA-256 in the header, verified while receiving, atomic rename, ACK before Bob archives;
-4. **Feasibility of SHA-256 and RSA**: SHA-NI passes the vector; RSA needs keymgmt + signature, with the conclusion stated;
-5. The original project is preserved under `src/original/`.
+1. **Rewrites the AES-128-GCM provider** (`src/optimized/gcm_provider.hpp`):
+   - verifies the tag on decryption and fails on mismatch;
+   - explicit block counter + leftover keystream, so partial-block updates never reuse a counter;
+   - GHASH replaced with **PCLMUL + 4/8-block aggregation** (precomputed H²…H⁸);
+   - eight AES blocks per CTR iteration (AES-NI).
+2. **Both TLS 1.3 peers hit the custom provider**: `EVP_CIPHER_get0_provider` reports `AES-128-GCM <- custom_gcm`; handshake, transfer and SHA-256 verification succeed.
+3. **Hardens the upload protocol**: SHA-256 in the header, verified while receiving, `.part` file atomically renamed, ACK before the client archives.
+4. **Feasibility of SHA-256 and RSA**: SHA-NI passes the vector but is not injected into TLS; RSA needs keymgmt + signature, and the boundary is stated.
 
 ## Results (i5-12500H, OpenSSL 3.6.5)
 
-| Item | Custom | OpenSSL | Verdict |
+| Item | Custom | OpenSSL | Ratio |
 |---|---:|---:|---|
-| AES-128-GCM (8 MB) | 884 MB/s | 6567 MB/s | slower (table GHASH) |
-| TLS 1.3 bulk transfer (32 MB) | 310 MB/s | 509 MB/s | slower |
-| TLS handshake | 3.65 ms | 3.00 ms | close |
+| AES-128-GCM 16 KB | 1695 MB/s | 7219 MB/s | 0.23× |
+| AES-128-GCM 1 MB | 1759 MB/s | 7344 MB/s | 0.24× |
+| AES-128-GCM 8 MB | 1609 MB/s | 5942 MB/s | 0.27× |
+| TLS 1.3 transfer, 32 MB | 428 MB/s | 546 MB/s | 0.78× |
+| TLS handshake | 3.00 ms | 3.96 ms | close |
 
-**Conclusion**: the TLS 1.3 + custom AEAD + integrity path works end to end; performance does not yet beat OpenSSL. GHASH (PCLMUL not completed) is the bottleneck, analysed in the report.
+**Conclusion**: PCLMUL lifts GCM from about 0.9 GB/s to about 1.7 GB/s (≈1.9×) and TLS to about 0.78× of OpenSSL, but **it still does not beat OpenSSL**. This is a 128-bit PCLMUL C-intrinsics implementation, while OpenSSL uses VAES + VPCLMULQDQ (supported by this CPU) with hand-written assembly and more aggressive aggregation/scheduling; closing the gap needs a 256-bit AVX2/VAES implementation or assembly-level tuning, which is not done here.
+
+## Optimisation references
+
+- Intel white paper “Carry-Less Multiplication and Its Usage for Computing the GCM Mode”;
+- Linux kernel `arch/x86/crypto/ghash-clmulni-intel_asm.S` — the direct source of the PCLMUL reduction used here;
+- OpenSSL `crypto/modes/asm/ghash-x86_64.pl` and `aesni-gcm-x86_64.pl` — 8-block aggregation and VAES/VPCLMULQDQ scheduling;
+- this CPU supports `vaes` and `vpclmulqdq`, but OpenSSL's assembly is not directly callable from C.
 
 ## Quick start
 
@@ -33,13 +45,13 @@ Inject the custom primitives from experiments 1–7 into TLS 1.3 through an Open
 ./verify.sh
 ```
 
-`verify.sh` prints `verification: ALL PASSED` on success.
+`verify.sh` runs the GCM vectors, the SHA-256 vector and the TLS 1.3 end-to-end test and prints `verification: ALL PASSED`.
 
 ## Layout
 
 | Path | Content |
 |---|---|
-| `src/original/` | original course implementation (Alice/Bob, custom_crypto.hpp, TLS/SHA/ZUC samples, IEC 104 parser) |
+| `src/original/` | original project (Alice/Bob, custom_crypto.hpp, TLS/SHA/ZUC samples, IEC 104 parser) |
 | `src/optimized/` | improved provider, Alice/Bob, SHA-NI source |
 | `tests/` | GCM self-test, SHA-256 vector |
 | `data/` | GCM/TLS benchmark data and plotting script |
@@ -49,4 +61,4 @@ Inject the custom primitives from experiments 1–7 into TLS 1.3 through an Open
 
 - environment: WSL2 Ubuntu 24.04, GCC 13, OpenSSL 3.6.5;
 - certificates are generated by `src/original/generate_certs.sh` and are not committed;
-- the IEC 104 simulator, database and front end belong to the business side; see `src/original/` and section 7 of the report.
+- the IEC 104 simulator, database and front end belong to the business side; see `src/original/` and the report.

@@ -4,7 +4,7 @@ set -e
 here=$(cd "$(dirname "$0")" && pwd)
 cd "$here"
 
-FLAGS="-O3 -std=c++17 -maes -msha -mssse3"
+FLAGS="-O3 -std=c++17 -maes -msha -mpclmul -mssse3"
 LIBS="-lssl -lcrypto -pthread"
 
 g++ $FLAGS -Isrc/optimized -o gcm_test tests/gcm_test.cpp $LIBS
