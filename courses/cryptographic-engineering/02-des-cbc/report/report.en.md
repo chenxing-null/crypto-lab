@@ -61,7 +61,7 @@ Load the whole file, wrap CBC encryption in `chrono`, print elapsed time. Key/iv
 The four self-written variants are packaged as a Provider (`DES-CBC-SW`, `-T`, `-TPRO`, `-FINAL`); CBC chaining and PKCS#7 padding live in the wrapper. The reference comes from the **legacy provider**:
 
 ```powershell
-cd experiments/02-des-cbc/provider
+cd courses/cryptographic-engineering/02-des-cbc/provider
 .\build.ps1
 $env:OPENSSL_MODULES = $PWD
 .\selftest.exe        # 168 correctness comparisons

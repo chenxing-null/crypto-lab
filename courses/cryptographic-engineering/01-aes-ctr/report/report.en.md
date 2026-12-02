@@ -70,7 +70,7 @@ Each program loads the whole file, wraps `ProcessCTR` in `chrono::high_resolutio
 Manual timing mixes in file I/O and process startup, and every implementation ships its own `main`. This repository packages the four self-written variants as an OpenSSL 3 Provider and uses the standard command instead:
 
 ```powershell
-cd experiments/01-aes-ctr/provider
+cd courses/cryptographic-engineering/01-aes-ctr/provider
 .\build.ps1
 $env:OPENSSL_MODULES = $PWD
 openssl speed -elapsed -provider default -provider aesctr_ni -evp AES-128-CTR-NI -bytes 1048576

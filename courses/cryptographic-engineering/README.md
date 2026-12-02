@@ -1,0 +1,53 @@
+# 密码工程：实验 01–07
+
+**简体中文** | [English](README.en.md)
+
+> 课程：密码工程（Cryptographic Engineering）
+> 返回：[crypto-lab](../../README.md)
+
+每个实验包含可编译源码、实验报告、原始数据与图表；多数实验附带 OpenSSL 3 Provider 脚手架，用于统一验证与基准测试。
+
+## 实验进度
+
+| # | 实验 | 关键技术 | 状态 |
+|---|------|----------|------|
+| 01 | [AES-128-CTR 优化](01-aes-ctr/README.md) | OpenMP、AES-NI、Provider 基准测试 | ✅ 完成 |
+| 02 | [DES-CBC T 表法](02-des-cbc/README.md) | T 表预计算、计时侧信道 | ✅ 完成 |
+| 03 | [AES-128-ECB 比特切片](03-aes-bitsliced/README.md) | 布尔门电路 S 盒、常数时间 | ✅ 完成 |
+| 04 | [AES-128-ECB GPU 实现](04-aes-gpu/README.md) | CUDA、常量/共享内存、Provider | ✅ 完成 |
+| 05 | [SM4 的 AES-NI 实现](05-sm4-aesni/README.md) | 同构映射、AES-NI、8 块流水 | ✅ 完成 |
+| 06 | [RSA 与蒙哥马利模幂](06-rsa-montgomery/README.md) | CRT、窗口法、双线程、Provider | ✅ 完成 |
+| 07 | [SHA-NI 加速 SHA-256](07-sha256-ni/README.md) | SHA 扩展指令、Digest Provider | ✅ 完成 |
+
+## 实验目录结构
+
+每个实验采用同一套布局：
+
+```
+01-aes-ctr/
+├─ src/            实现源码
+├─ provider/       OpenSSL 3 Provider（构建、自检、基准）
+├─ data/           原始数据与绘图脚本
+├─ report/         实验报告（中文 / English）
+├─ docs/images/    图表
+├─ build.ps1       构建
+└─ verify.ps1      验证
+```
+
+## 快速开始
+
+以实验一为例：
+
+```powershell
+cd 01-aes-ctr\provider
+.\build.ps1
+$env:OPENSSL_MODULES = $PWD
+.\selftest.exe
+.\run_speed.ps1
+```
+
+绘图：
+
+```powershell
+python 01-aes-ctr/data/plot_summary.py
+```

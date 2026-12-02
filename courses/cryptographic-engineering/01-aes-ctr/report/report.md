@@ -70,7 +70,7 @@ g++ -O3 -fopenmp src/Openssl-OpenMp.cpp -o openssl_openmp.exe -lcrypto
 手工计时会把文件 IO、进程启动等开销混进来，且每个实现各写一套 `main`。本仓库把 4 个自研实现包装成 OpenSSL 3 Provider，改用标准命令测吞吐：
 
 ```powershell
-cd experiments/01-aes-ctr/provider
+cd courses/cryptographic-engineering/01-aes-ctr/provider
 .\build.ps1
 $env:OPENSSL_MODULES = $PWD
 openssl speed -elapsed -provider default -provider aesctr_ni -evp AES-128-CTR-NI -bytes 1048576

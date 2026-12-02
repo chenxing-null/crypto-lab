@@ -61,7 +61,7 @@ g++ -O3 src/DES-CBC.cpp -o des_cbc.exe
 把 4 个自研实现包装成 Provider（算法名 `DES-CBC-SW` / `-T` / `-TPRO` / `-FINAL`），CBC 链式与 PKCS#7 填充在包装层完成；参照实现从 **legacy provider** 取得：
 
 ```powershell
-cd experiments/02-des-cbc/provider
+cd courses/cryptographic-engineering/02-des-cbc/provider
 .\build.ps1
 $env:OPENSSL_MODULES = $PWD
 .\selftest.exe        # 168 项正确性比对
