@@ -65,7 +65,7 @@ $env:OPENSSL_MODULES = $PWD
 - READMEs and reports are bilingual, with a language switcher at the top;
 - verification scripts print `[ OK ]` / `[FAIL]` and finish with an "all passed" summary.
 
-Contributions to and use of this repository are unrestricted.
+If you cite or otherwise use this project, please credit the author and the source.
 
 ## Notes
 
