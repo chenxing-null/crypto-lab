@@ -26,19 +26,116 @@
 - GPU：NVIDIA GeForce RTX 3050 Laptop（4 GB）
 - 对照：OpenSSL 3.4.1（AES-NI）
 
-## 4. 实现与文件
+## 4. 实现与逐版优化
 
-| 版本 | 文件 | 关键点 |
-|---|---|---|
-| CPU | [`src/cpu/aes_cpu.cpp`](../src/cpu/aes_cpu.cpp) | S 盒 + 逐位置换 |
-| T-CPU | [`src/cpu/aes_t_cpu.cpp`](../src/cpu/aes_t_cpu.cpp) | T 表 |
-| GPU-1 | [`src/gpu/aes_gpu_1.cu`](../src/gpu/aes_gpu_1.cu) | 常量内存 S 盒，1D 网格 |
-| GPU-2 | [`src/gpu/aes_gpu_2.cu`](../src/gpu/aes_gpu_2.cu) | 常量内存 S 盒，2D 网格 |
-| T-GPU-1 | [`src/gpu/aes_t_gpu_1.cu`](../src/gpu/aes_t_gpu_1.cu) | T 表常量内存 |
-| T-GPU-2 | [`src/gpu/aes_t_gpu_2.cu`](../src/gpu/aes_t_gpu_2.cu) | T 表共享内存 |
-| T-GPU-3 | [`src/gpu/aes_t_gpu_3.cu`](../src/gpu/aes_t_gpu_3.cu) | T-GPU-2 整理版 |
+### 4.1 基本映射与主机端流程
 
-构建：`.\build.ps1`（自动定位 MSVC 的 `cl.exe` 并调用 `nvcc -Xcompiler "/utf-8"`）。
+所有 GPU 版本共用同一套骨架：
+
+- **一个线程处理一个 16 字节分组**：把缓冲区按 `offset = thread_index * 16` 切片，线程只读写自己那 16 字节；16 字节正好是 4 个 `uint32_t`，后续版本用 4 次 32 位读写代替 `memcpy`，让一个 warp 的访存连续；
+- **轮密钥常驻设备**：主机端用 `aes_key_expansion` 扩展出 176 字节，`cudaMemcpy` 到设备，所有线程只读；
+- **主机端负责**：读文件 → PKCS#7 填充 → `cudaMalloc` → H2D → 启动内核 → D2H → 写回文件；
+- **计时范围**只包含内核执行与必要的数据传输。
+
+| 版本 | 文件 | 网格 | 轮函数 | 查表位置 |
+|---|---|---|---|---|
+| GPU-1 | `aes_gpu_1.cu` | 1D | S 盒 + 逐位置换 | `__constant__` |
+| GPU-2 | `aes_gpu_2.cu` | 2D | S 盒 + 逐位置换 | `__constant__` |
+| T-GPU-1 | `aes_t_gpu_1.cu` | 1D | T 表（9 轮） | `__constant__` |
+| T-GPU-2 | `aes_t_gpu_2.cu` | 2D | T 表（共享内存） | `__shared__` |
+| T-GPU-3 | `aes_t_gpu_3.cu` | 3D | T 表（共享内存） | `__shared__` |
+
+### 4.2 GPU-1：先让 GPU 跑起来（一维网格 + 常量内存 S 盒）
+
+第一版只求"能算对"：
+
+```cuda
+unsigned long offset = blockIdx.x * THREADS_PER_BLOCK * AES_BLOCK_SIZE
+                     + threadIdx.x * AES_BLOCK_SIZE;
+if (offset >= numbytes) return;
+uint8_t buf_t[16];
+memcpy(buf_t, &buf_d[offset], 16);   // 拷到线程局部
+/* 10 轮：AddRoundKey / SubBytes / ShiftRows / MixColumns */
+memcpy(&buf_d[offset], buf_t, 16);   // 写回
+```
+
+S 盒 256 字节用 `cudaMemcpyToSymbol` 放进 `__constant__` 内存。
+
+这一版有一个**结构性隐患**：`gridDim.x` 是唯一维度，1 GB 数据按每线程 16 字节、每块 1024 线程计算需要 65536 个 block，已经逼近一维网格的上限；数据再大就放不下。
+
+### 4.3 GPU-2：用二维网格消除上限
+
+第二版把 block 索引拆成二维：
+
+```cuda
+block_index = blockIdx.y * gridDim.x + blockIdx.x;
+thread_index = block_index * blockDim.x + threadIdx.x;
+```
+
+主机端让 `gridDim.x` 封顶 65535、`gridDim.y` 补齐，并把 `memcpy` 换成 4 次 `uint32_t` 读写。
+
+结果：1 GB 从 871.3 ms 变成 863.1 ms，**几乎没变**（1.01×）。这说明**网格形状不是瓶颈**——这一版解决的是"能不能算"，不是"算得快不快"。真正的瓶颈在每轮的查表和访存。
+
+### 4.4 T-GPU-1：把 T 表放进常量内存（一次负优化）
+
+按 CPU 的经验，最自然的想法是"减少指令数"：把 S 盒和 P 置换复合为 4 张 256 项 32 位 T 表，前 9 轮每轮只需 4 张表 × 4 次查表，末轮仍走 S 盒。
+
+T0–T3 由主机端预计算，用 `cudaMemcpyToSymbol` 放进 `__constant__`（共 4 KB，容量完全够）。
+
+但实测 1 GB 用时 **1627.4 ms**，比 GPU-2 慢 1.9 倍。原因是常量内存的"广播"只在**同一 warp 内地址一致**时成立；S 盒/ T 表查表时 32 个线程的索引几乎各不相同，常量缓存只能逐个地址串行服务。T 表把每轮的查表次数从 16 次增加到 64 次（16 字节 × 4 表），正好放大了这个串行化——**指令数少了，访存次数多了，结果更慢**。
+
+这一版是整组实验里最有价值的反例：GPU 优化不能只数指令，要先看内存层次。
+
+### 4.5 T-GPU-2：把 T 表搬进共享内存（关键突破）
+
+既然常量内存会串行化，就换一层：每个 block 用 4 KB 共享内存缓存 T0–T3。
+
+```cuda
+extern __shared__ uint32_t shared_Tables[];
+for (int i = tid; i < 256; i += threads) {
+    shared_T0[i] = T0[i];  /* 四个表一起搬 */
+}
+__syncthreads();           // 全 block 可见后才开始加密
+/* 之后 t_table_round_shared() 只查共享内存 */
+```
+
+代价是每个 block 启动时要搬 4 KB，但一个 block 处理 1024 个分组（16 KB 数据），摊薄后可以忽略。共享内存的延迟只有几十个周期，且按 bank 并行访问，不像常量内存那样按地址串行。
+
+结果：1 GB 用时 **99.0 ms**，吞吐 **10.3 GB/s**——相对 T-GPU-1 提升 **16.4 倍**，相对 CPU 提升 **93.5 倍**。1 MB 时 0.176 ms，而同为 T 表的 T-GPU-1 要 2.333 ms。
+
+### 4.6 T-GPU-3：三维网格收尾
+
+二维网格的 `gridDim.y` 同样有 65535 的上限（1 GB 时还够用，但更大数据就不够）。第三版把索引推广到三维：
+
+```cuda
+block_index = blockIdx.z * (gridDim.x * gridDim.y)
+            + blockIdx.y * gridDim.x + blockIdx.x;
+```
+
+内核结构与 T-GPU-2 相同，主要做代码整理与网格维度计算。实验数据表未单列这一版，性能与 T-GPU-2 同量级。
+
+### 4.7 优化程度对比
+
+1 GB 输入下每一版相对上一版、相对 CPU 的变化：
+
+| 版本 | 时间 (ms) | 吞吐 (MB/s) | 相对上一版 | 相对 CPU |
+|---|---:|---:|---:|---:|
+| CPU | 9253.5 | 110.7 | — | 1× |
+| T-CPU | 2472.0 | 414.3 | 3.7×（vs CPU） | 3.7× |
+| GPU-1 | 871.3 | 1175 | 2.8×（vs T-CPU） | 10.6× |
+| GPU-2 | 863.1 | 1186 | **1.01×**（网格修正） | 10.7× |
+| T-GPU-1 | 1627.4 | 629 | **0.53×**（T 表进常量内存） | 5.7× |
+| T-GPU-2 | 99.0 | 10346 | **16.4×**（T 表进共享内存） | **93.5×** |
+
+### 4.8 思考过程回顾
+
+1. **先跑通**：一维网格 + 常量内存 S 盒，验证结果与 OpenSSL 一致；
+2. **再扩展**：二维网格解决一维上限，吞吐不变，确认瓶颈不在网格；
+3. **试指令优化**：T 表减少轮函数指令，放进常量内存后反而慢了近一倍；
+4. **改内存层次**：T 表搬进共享内存，吞吐提高一个数量级；
+5. **补可扩展性**：三维网格，为超过 2D 上限的数据留出空间。
+
+这条路径说明：在 GPU 上做 AES，**主要矛盾是查表的内存层次，而不是算术指令数**；T 表只有在共享内存里才真正兑现了"减少操作"的收益。
 
 ## 5. 测试方法
 

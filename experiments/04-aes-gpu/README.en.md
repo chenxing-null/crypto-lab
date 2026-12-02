@@ -28,6 +28,8 @@ Implement AES-128-ECB with CUDA and compare it against the CPU lookup-table and 
 4. the T-table variants fuse S-box and P permutation into four 256-entry 32-bit tables; GPU-2/3 also copy them to shared memory to avoid constant-cache conflicts;
 5. the host handles file I/O, PKCS#7 padding, `cudaMalloc`/`cudaMemcpy`, timing and writing the ciphertext.
 
+The motivation, pitfalls and gains of each version (including the T-tables-in-constant-memory regression) are detailed in [section 4 of the report](report/report.en.md#4-implementation-and-per-version-optimisation).
+
 ## Build
 
 ```powershell
