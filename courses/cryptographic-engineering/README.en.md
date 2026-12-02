@@ -3,14 +3,17 @@
 [简体中文](README.md) | **English**
 
 > Course: Cryptographic Engineering
+>
 > Back to: [crypto-lab](../../README.en.md)
 
-Every experiment ships compilable source, a lab report, raw measurements and charts; most also provide an OpenSSL 3 Provider adapter layer for standardised verification and benchmarking.
+This course's labs are the ones I put the most effort into, and I learned a great deal about software implementations of cryptography along the way. Early on I did not know about OpenSSL's provider mechanism, so performance comparisons were judged mainly by CPU running time; later, while working on the innovation experiment, I learned about the mechanism and integrated it with AI assistance, which further improved the measurement results.
+
+Every experiment includes compilable source, a lab report, raw data and charts; most also ship an OpenSSL 3 Provider adapter layer for unified verification and benchmarking.
 
 ## Progress
 
 | # | Experiment | Key techniques | Status |
-|---|------------|----------------|--------|
+|:---|:---|:---|:---|
 | 01 | [AES-128-CTR optimisation](01-aes-ctr/README.en.md) | OpenMP, AES-NI, Provider-based benchmarking | ✅ done |
 | 02 | [DES-CBC with T-tables](02-des-cbc/README.en.md) | T-table precomputation, timing side channel | ✅ done |
 | 03 | [AES-128-ECB bit-slicing](03-aes-bitsliced/README.en.md) | Boolean-gate S-box, constant time | ✅ done |

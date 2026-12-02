@@ -2,14 +2,16 @@
 
 [简体中文](README.md) | **English**
 
-> One-line introduction: <!-- to be written -->
+This repository records the cryptography-related experiments I completed during my undergraduate studies at Zhengzhou University. The vast majority of the content was completed independently. When I first worked on these labs I had no habit of structured summarising, and AI tools at the time were far less capable, so the material was quite scattered. I am now organising and open-sourcing the project with AI assistance, mainly for my own continued study and for further optimising software implementations of cryptographic algorithms.
+
+My ability is limited and the code and project structure are not as polished as they could be. If you find errors or have better optimisation suggestions, please contact this GitHub account directly.
 
 ## Courses
 
-| Course | Content | Experiments |
-|--------|---------|-------------|
-| [Cryptographic Engineering](courses/cryptographic-engineering/README.en.md) | primitive implementation and optimisation, side channels, Provider benchmarks | 01–07 ✅ |
-| [Cryptographic Protocol Analysis and Design](courses/protocol-analysis-design/README.en.md) | protocol analysis, design and implementation | in progress |
+| Course |
+|:---|
+| [Cryptographic Engineering](courses/cryptographic-engineering/README.en.md) |
+| [Cryptographic Protocol Analysis and Design](courses/protocol-analysis-design/README.en.md) |
 
 <!-- course overview, learning goals, mapping between experiments and topics -->
 
@@ -26,7 +28,7 @@ crypto-lab/
 │  │  ├─ 05-sm4-aesni/
 │  │  ├─ 06-rsa-montgomery/
 │  │  └─ 07-sha256-ni/
-│  └─ protocol-analysis-design/      in progress
+│  └─ protocol-analysis-design/      under construction
 ├─ requirements.txt
 └─ .gitignore
 ```
@@ -36,7 +38,7 @@ crypto-lab/
 - Windows 11
 - MSYS2 UCRT64: gcc 14, OpenSSL 3.4.1
 - Visual Studio 2022 / CUDA 12.6 (some experiments)
-- Python 3.12 for plotting (see [`requirements.txt`](requirements.txt))
+- Python 3.12 for plotting (dependencies in [`requirements.txt`](requirements.txt))
 
 ### Python dependencies
 
@@ -48,7 +50,7 @@ pip install -r requirements.txt
 
 ## Quick start
 
-Experiment 1 of Cryptographic Engineering:
+Take experiment 1 of Cryptographic Engineering as an example:
 
 ```powershell
 cd courses\cryptographic-engineering\01-aes-ctr\provider
@@ -59,11 +61,12 @@ $env:OPENSSL_MODULES = $PWD
 
 ## Conventions
 
-- every experiment contains `src/`, `provider/`, `data/`, `report/`, `docs/images/`, `build.ps1`, `verify.ps1`;
+- every experiment contains `src/`, `provider/`, `data/`, `report/`, `docs/images/`, `build.ps1` and `verify.ps1`;
 - READMEs and reports are bilingual, with a language switcher at the top;
 - verification scripts print `[ OK ]` / `[FAIL]` and finish with an "all passed" summary.
 
-<!-- conventions, contribution notes, acknowledgements -->
+Contributions to and use of this repository are unrestricted.
+
 ## Notes
 
 Personal study repository. The code is my own coursework implementation; course slides, textbooks and reference materials are not included.
