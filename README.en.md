@@ -9,7 +9,7 @@ Coursework and study notes for *Cryptographic Engineering*. Every experiment inc
 | # | Experiment | Key techniques | Status |
 |---|------------|----------------|--------|
 | 01 | [AES-128-CTR optimisation](experiments/01-aes-ctr/README.en.md) | OpenMP, AES-NI, Provider-based benchmarking | ✅ done |
-| 02 | DES-CBC with T-tables | T-table precomputation, timing side channel | ⬜ pending |
+| 02 | [DES-CBC with T-tables](experiments/02-des-cbc/README.en.md) | T-table precomputation, timing side channel | ✅ done |
 | 03 | AES-128-ECB bit-slicing | Boolean-gate S-box, constant time | ⬜ pending |
 | 04 | AES-ECB on GPU | CUDA, shared memory, grid tiling | ⬜ pending |
 | 05 | SM4 with AES-NI | GF(2⁸) isomorphism, instruction-level parallelism | ⬜ pending |

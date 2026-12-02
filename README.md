@@ -9,7 +9,7 @@
 | # | 实验 | 关键技术 | 状态 |
 |---|------|----------|------|
 | 01 | [AES-128-CTR 优化](experiments/01-aes-ctr/README.md) | OpenMP、AES-NI、Provider 基准测试 | ✅ 完成 |
-| 02 | DES-CBC T 表法 | T 表预计算、计时侧信道 | ⬜ 待整理 |
+| 02 | [DES-CBC T 表法](experiments/02-des-cbc/README.md) | T 表预计算、计时侧信道 | ✅ 完成 |
 | 03 | AES-128-ECB 比特切片 | 布尔门电路 S 盒、常数时间 | ⬜ 待整理 |
 | 04 | AES-ECB GPU 实现 | CUDA、共享内存、网格划分 | ⬜ 待整理 |
 | 05 | SM4 + AES-NI | GF(2⁸) 同构映射、指令级并行 | ⬜ 待整理 |
