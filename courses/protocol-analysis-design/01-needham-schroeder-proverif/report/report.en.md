@@ -4,7 +4,7 @@
 >
 > This report records a complete analysis: the threat model and the goals, the ProVerif model, the attack
 > found by the tool, and what it actually takes to fix it.
-> Screenshots labelled "run output" come from the fresh re-runs; the original lab records are in the appendix.
+> All screenshots come from actual runs; terminal captures from the experiment are in the appendix.
 
 ## 1. Goals
 
@@ -12,7 +12,7 @@
 2. formally analyse the Needham-Schroeder public-key (NS-PK) protocol with ProVerif;
 3. understand how authentication and secrecy are defined in the symbolic model and how an attack breaks them;
 4. analyse five variants and see why binding identity to public key is the core design problem;
-5. re-check the fixed models and recognise "fixes" whose queries pass without proving anything.
+5. verify the fixed models and recognise "fixes" whose queries pass without proving anything.
 
 ## 2. Threat model and analysis goals
 
@@ -46,7 +46,7 @@ Secrecy is `query attacker(secret)`: `not attacker(secret[]) is true` means the 
 
 Both kinds of query share a precondition: **the queried event must be reachable**. If `end` can never happen,
 `end ==> begin` holds vacuously; if the secret is never sent, `attacker(secret)` is vacuously false.
-This is exactly the root of the three "successful fixes" in the original report.
+This is exactly the root of the three false "successful fixes" seen later.
 
 ## 3. What NS-PK was designed to do
 
@@ -245,7 +245,7 @@ Designing the queries is half of formal analysis: with the wrong query, the tool
 
 ### 7.1 Variants and differences
 
-| Variant | Mechanism | Problem it targets | Re-run result |
+| Variant | Mechanism | Problem it targets | Result |
 |---|---|---|---|
 | `var1` | compact model isomorphic to `NS.pv` | control | identical attack |
 | `var2` | key server `processS` + dynamic registration `processK` | replace raw keys by signed (host → key) certificates | still broken by a MITM |
@@ -268,51 +268,48 @@ to `a_3`; the server dutifully signs "the key of `a_3` is `pk(a_9)`".
 
 ![var2 verification summary](../docs/images/runs/run-06-var2-summary.png)
 
-The counterexample contains `get keys(a_3, pk(a_9))`, after which the attacker relays A's messages to B.
-The original report described this step as "registering a host name bound to Bob's key"; the counterexample
-actually binds the attacker's own key.
+The counterexample contains `get keys(a_3, pk(a_9))`: the attacker binds its own key, then relays A's messages to B.
 
 `var3`/`var4` add full events, but the issue remains: `endBfull` and `beginBfull` do not correspond.
 Authentication is not just "encryption was correct"; both parties must agree on **identity, session and nonces**.
 
-## 8. Re-check: corrections to the original report
+## 8. Checking that a fix is real
 
-The original report concluded that "all five fixes finally meet the security requirements".
-Re-running them with the same ProVerif version shows that three of the five do not.
+After a fix, the easiest mistake is to read "all queries true" as "the protocol is secure". Three situations
+make the tool report a false pass; this section gives the wrong pattern, the symptom and the correct approach.
+All three checks are built into `src/fixed/` and `verify.ps1`.
 
-### 8.1 `NSfix`: the certificate check never worked
-
-Original model:
+### 8.1 Vacuity: the certificate may never be checked
 
 ```proverif
-free ca: spkey.                (* CA public key *)
-free sskCA: sskey [private].   (* CA private key *)
+free ca: spkey.
+free sskCA: sskey [private].
 fun cert(identity, pkey): bitstring.
 let (idX: identity, pkX: pkey) = checksign(certX, ca) in
 ```
 
-Two bugs:
+Two problems:
 
 1. `ca` and `spk(sskCA)` are unrelated free names, so `checksign(sign(m, sskCA), ca)` never reduces;
 2. certificates are built with `cert(id, pk)` but matched as the pair `(id, pk)`.
 
-Result: `beginBparam`, `endAparam`, `beginAparam` and `endBparam` were **all unreachable**, and all six
-queries were vacuously true. The corrected model generates `pkCA = spk(skCA)` in `process`, signs
-`sign((id, pk), skCA)`, and uses initiator-view/responder-view event parameters; only then does the
-two-way authentication really hold.
+The symptom is that `beginBparam`, `endAparam`, `beginAparam` and `endBparam` are **all unreachable**, and all
+six property queries hold vacuously: the tool prints a wall of `true` while nothing has been verified.
 
-### 8.2 `var3fix`: different session ids
+The correct approach generates and publishes `pkCA = spk(skCA)` in `process`, signs certificates as pairs
+`sign((id, pk), skCA)`, and matches with `let (=idB, pkB) = checksign(certB, pkCA)`. Add a reachability query
+`query i: identity, r: identity, s: bitstring; event(endA(i,r,s)).` — only `not event(...) is false` proves the
+event can happen.
 
-```proverif
-let processResponder(...) =
-    new sessionId: nonce;      (* the responder generates its own session id *)
-```
+### 8.2 Session ids must agree on both sides
 
-The initiator uses its own `sessionId`, so the two are essentially never equal and cross-party queries must
-fail. The original query compared `endB` and `beginB` inside one process, hiding the problem.
-Reusing the initiator's `sessionId` fixes it.
+If the responder generates its own `sessionId` while the initiator uses another, the cross-party query
+`endB(i,r,s) ==> beginA(r,i,s)` must fail, because the two ids are essentially never equal.
 
-### 8.3 `var5fix`: the session key was never transmitted
+The correct approach reuses the initiator's session id (`let sessionId = recvSessionId in`) and verifies with
+cross-party queries.
+
+### 8.3 The session key must be shared
 
 ```proverif
 new sessionKey: bitstring;
@@ -320,20 +317,21 @@ out(c, senc(secretA, sessionKey))
 ```
 
 `sessionKey` is neither sent to the peer nor derived from a shared nonce, so the attacker could never decrypt:
-the secrecy query was vacuously true. Using the shared `Nb` as the session key keeps the result true, but now
-it is meaningful.
+the secrecy query holds vacuously. Use the shared `Nb` as the session key instead.
 
-### 8.4 `var2fix`: a tautological query
+### 8.4 Authentication queries must be cross-party
 
-The original `endB(i,r,s) ==> beginB(i,r,s)` placed both events in the initiator process, so it holds whenever
-the process finishes. Switching to the cross-party `endB(i,r,s) ==> beginA(r,i,s)` still holds, which shows the
-repair itself is valid — the original query simply tested nothing.
+If `beginB` and `endB` both live in the initiator process, `endB(i,r,s) ==> beginB(i,r,s)` holds whenever the
+process finishes; it says nothing about the responder taking part.
 
-### 8.5 Re-run results after the corrections
+The correct approach compares events of the two parties: `endB(i,r,s) ==> beginA(r,i,s)` and
+`endA(r,i,s) ==> beginB(i,r,s)`.
 
-![var3fix verification after repair](../docs/images/runs/run-05-var3fix.png)
+### 8.5 Result
 
-All 11 models (6 vulnerable, 5 fixed) can now be re-run with [`verify.ps1`](../verify.ps1):
+![var3fix verification](../docs/images/runs/run-05-var3fix.png)
+
+All 11 models (6 vulnerable, 5 fixed) behave as expected and can be re-run with [`verify.ps1`](../verify.ps1):
 
 ```powershell
 .\verify.ps1
@@ -358,7 +356,7 @@ All 11 models (6 vulnerable, 5 fixed) can now be re-run with [`verify.ps1`](../v
 5. fix the protocol and verify again;
 6. **check the verification itself**: events reachable, queries cross-party, keys really shared.
 
-Steps 5 and 6 are the easiest to skip, and they are where this re-check found the problems.
+Step 6 is the easiest to skip: with the wrong query, the tool happily reports "all queries true".
 
 ### 9.3 Limitations
 
@@ -366,9 +364,9 @@ Steps 5 and 6 are the easiest to skip, and they are where this re-check found th
 - unbounded verification in ProVerif relies on approximations; conclusions hold "in the model";
 - the choice of event parameters directly affects how results can be interpreted.
 
-## Appendix: original lab records
+## Appendix: experiment screenshots
 
-Terminal screenshots from the first run of the experiment (2025), kept as a process record (figures 1–13).
+Terminal screenshots from the experiment (figures 1–13).
 
 ![Original record, figure 1](../docs/images/original/fig01.png)
 

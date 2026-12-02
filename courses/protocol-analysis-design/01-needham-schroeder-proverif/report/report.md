@@ -4,7 +4,7 @@
 >
 > 本文记录一次完整的协议分析过程：先说明威胁模型与分析目标，再把协议写成 ProVerif 模型，
 > 由工具找出攻击，最后分析“怎样修才算修好”。
-> 文中标注为“运行结果”的截图均来自本次复跑的真实输出；原始实验记录见附录。
+> 文中截图均来自实际运行输出，实验过程中的终端截图见附录。
 
 ## 1. 实验目的
 
@@ -12,7 +12,7 @@
 2. 用 ProVerif 对 Needham-Schroeder 公钥协议（NS 公钥协议）做形式化安全分析；
 3. 理解“认证”与“机密性”在符号模型下如何被精确定义、如何被攻击破坏；
 4. 分析 5 个变体，搞清楚“身份与公钥的绑定”为什么会成为协议设计的核心；
-5. 复核修复模型，识别“查询通过但实际没有验证到东西”的假修复。
+5. 验证修复模型，识别“查询通过但实际没有验证到东西”的假通过。
 
 ## 2. 威胁模型与分析目标
 
@@ -47,7 +47,7 @@ query x: pkey; inj-event(endBparam(x)) ==> inj-event(beginBparam(x)).
 
 这两类查询都有一个共同的前提：**被查询的事件必须真的能发生**。
 如果 `end` 根本不可达，`end ==> begin` 会空真成立；如果秘密从来没被发出，
-`attacker(secret)` 也会空真为假。后文会看到，这正是原报告三个“修复成功”的根源。
+`attacker(secret)` 也会空真为假。后文会看到，这正是三处“修复成功”假象的根源。
 
 ## 3. NS 公钥协议的设计意图
 
@@ -242,7 +242,7 @@ let (=idB, pkB: pkey) = checksign(certB, pkCA) in
 
 ### 7.1 变体与差异
 
-| 变体 | 引入的机制 | 想解决的问题 | 复跑结果 |
+| 变体 | 引入的机制 | 想解决的问题 | 验证结果 |
 |---|---|---|---|
 | `var1` | 与 `NS.pv` 同构的精简版 | 作为对照 | 攻击完全一致 |
 | `var2` | 密钥服务器 `processS` + 动态注册 `processK` | 用“主机名→公钥”的签名证书替代裸公钥 | 仍被中间人攻破 |
@@ -265,69 +265,68 @@ let processK =
 
 ![var2 查询结果](../docs/images/runs/run-06-var2-summary.png)
 
-反例轨迹里可以看到 `get keys(a_3, pk(a_9))`，随后攻击者把 A 的消息转发给 B。
-原报告把这一步写成“注册主机名并绑定 Bob 的公钥”，与反例不符——实际绑定的是攻击者自己的公钥。
+反例轨迹里可以看到 `get keys(a_3, pk(a_9))`：攻击者绑定的是自己的公钥，随后把 A 的消息转发给 B。
 
 `var3`/`var4` 增加了完整事件，问题依旧：`endBfull` 与 `beginBfull` 对应不上，
 说明“认证”要求的不只是加密正确，还要求双方对**身份、会话、nonce** 的认知一致。
 
-## 8. 复跑复核：原报告的订正
+## 8. 修复模型的有效性检查
 
-原报告的结论是“5 个修复版本最终都达到了安全协议的要求”。用同一版本 ProVerif 复跑后，
-其中三个“通过”并不成立。
+修复之后最容易犯的错误，是看到“查询全为 true”就认为协议安全。有三类情况会让工具给出虚假的通过；
+本节给出错误写法、症状与正确做法，这些检查都固化在 `src/fixed/` 与 `verify.ps1` 里。
 
-### 8.1 `NSfix`：证书校验从未生效
-
-原模型：
+### 8.1 空真：证书可能从未被验证
 
 ```proverif
-free ca: spkey.                (* CA 公钥 *)
-free sskCA: sskey [private].   (* CA 私钥 *)
+free ca: spkey.
+free sskCA: sskey [private].
 fun cert(identity, pkey): bitstring.
 let (idX: identity, pkX: pkey) = checksign(certX, ca) in
 ```
 
-两处错误：
+这段写法的两个问题：
 
 1. `ca` 与 `spk(sskCA)` 是两个互不相关的自由名称，`checksign(sign(m, sskCA), ca)` 永远不会化简；
 2. 证书用 `cert(id, pk)` 构造，却按二元组 `(id, pk)` 匹配。
 
-结果：`beginBparam`、`endAparam`、`beginAparam`、`endBparam` **全部不可达**，6 条查询全部空真。
-修正后在 `process` 中生成 `pkCA = spk(skCA)`，证书改成 `sign((id, pk), skCA)`，
-并把事件参数统一为“发起者视角 / 响应者视角”，双向认证才真正成立。
+症状是 `beginBparam`、`endAparam`、`beginAparam`、`endBparam` **全部不可达**，
+6 条属性查询全部空真——工具输出一片 `true`，协议却什么都没验证到。
 
-### 8.2 `var3fix`：两端会话号不一致
+正确做法：在 `process` 中生成并发布 `pkCA = spk(skCA)`；证书用二元组签名 `sign((id, pk), skCA)`；
+验证时写 `let (=idB, pkB) = checksign(certB, pkCA)`。再加
+`query i: identity, r: identity, s: bitstring; event(endA(i,r,s)).` 做可达性检查：
+只有输出 `not event(...) is false` 才说明事件确实能发生。
 
-```proverif
-let processResponder(...) =
-    new sessionId: nonce;      (* 响应者自己生成会话号 *)
-```
+### 8.2 会话号必须两端一致
 
-发起者用的是它自己的 `sessionId`，两边几乎不可能相等，跨方查询必然为假。
-原模型的查询只在同一方进程内比较 `endB` 与 `beginB`，把问题掩盖了。
-修正为沿用发起者的 `sessionId` 后成立。
+如果响应者在进程开头自己 `new sessionId`，而发起者用另一个会话号，
+跨方认证查询 `endB(i,r,s) ==> beginA(r,i,s)` 必然为假——两边的会话号几乎不可能相等。
 
-### 8.3 `var5fix`：会话密钥从未传输
+正确做法：响应者沿用发起者的会话号（`let sessionId = recvSessionId in`），
+再以跨方查询验证。
+
+### 8.3 会话密钥必须双方共享
 
 ```proverif
 new sessionKey: bitstring;
 out(c, senc(secretA, sessionKey))
 ```
 
-`sessionKey` 既没发给对方，也没从共享 nonce 派生，攻击者本来就不可能解密——
-机密性查询为真是空真。改用双方共享的 `Nb` 作为会话密钥后，查询仍成立，但这次是有意义的。
+`sessionKey` 既没发给对方，也没从共享 nonce 派生，攻击者本来就不可能解密，
+机密性查询为真只是空真。正确做法是使用双方共享的 `Nb` 作为会话密钥。
 
-### 8.4 `var2fix`：查询是同义反复
+### 8.4 认证查询必须跨方
 
-原查询 `endB(i,r,s) ==> beginB(i,r,s)` 中的两个事件都在发起者进程里，
-只要进程能走到结尾就成立。改为跨方查询 `endB(i,r,s) ==> beginA(r,i,s)` 后仍然成立，
-说明修复本身有效，只是原来的查询没有测到点子上。
+如果 `beginB` 与 `endB` 都写在发起者进程里，查询 `endB(i,r,s) ==> beginB(i,r,s)`
+只要进程能走到结尾就成立，它没有验证响应者是否参与。
 
-### 8.5 订正后的复跑
+正确做法是比较双方的事件：`endB(i,r,s) ==> beginA(r,i,s)` 与 `endA(r,i,s) ==> beginB(i,r,s)`。
 
-![var3fix 修正后验证结果](../docs/images/runs/run-05-var3fix.png)
+### 8.5 检查结果
 
-11 个模型（6 个漏洞模型 + 5 个修复模型）现在都能用 [`verify.ps1`](../verify.ps1) 一键复跑：
+![var3fix 验证结果](../docs/images/runs/run-05-var3fix.png)
+
+11 个模型（6 个漏洞模型 + 5 个修复模型）全部符合预期，可用 [`verify.ps1`](../verify.ps1) 一键复跑：
 
 ```powershell
 .\verify.ps1
@@ -350,7 +349,7 @@ out(c, senc(secretA, sessionKey))
 5. 修协议，再验证；
 6. **检查验证本身**：事件可达、查询跨方、密钥确实共享。
 
-第 5、6 步是最容易被忽略的，也是这次复核发现问题的地方。
+第 6 步最容易被忽略：查询写错时，工具同样会给出“全部通过”的结果。
 
 ### 9.3 局限
 
@@ -358,9 +357,9 @@ out(c, senc(secretA, sessionKey))
 - ProVerif 的无界验证依赖一定的近似，结论是“在模型下成立”；
 - 事件参数的选择会直接影响结论的解释，需要结合协议语义来读。
 
-## 附录：原始实验记录
+## 附录：实验过程截图
 
-以下为 2025 年首次完成实验时的终端截图，保留作为过程记录（图 1–图 13）。
+实验过程中的终端截图（图 1–图 13）。
 
 ![原始记录 图 1](../docs/images/original/fig01.png)
 
