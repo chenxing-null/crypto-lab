@@ -5,7 +5,7 @@ Reads  : ../data/data.xlsx
 Writes : ../docs/images/overview.png
          ../docs/images/bitslicing-layout.png
 
-Requires: pip install -r requirements.txt (matplotlib, openpyxl)
+Requires: pip install -r requirements.txt (matplotlib, openpyxl, numpy)
 """
 import os
 
@@ -68,34 +68,57 @@ def plot_overview(ms):
     print("saved:", out)
 
 
+def draw_grid(ax, mat, xticks, yticks, xlabel, ylabel, title):
+    ax.imshow(mat, cmap="Greys", vmin=0, vmax=1, aspect="auto")
+    for (i, j), v in np.ndenumerate(mat):
+        ax.text(j, i, str(int(v)), ha="center", va="center",
+                color="white" if v else "black", fontsize=9)
+    ax.set_xticks(range(len(xticks)))
+    ax.set_xticklabels(xticks, fontsize=8)
+    ax.set_yticks(range(len(yticks)))
+    ax.set_yticklabels(yticks, fontsize=8)
+    ax.set_xlabel(xlabel, fontsize=9)
+    ax.set_ylabel(ylabel, fontsize=9)
+    ax.set_title(title, fontsize=10)
+
+
 def plot_layout():
-    """Schematic: 64 blocks x 128 bits -> 128 slices x 64 bits."""
-    rng = np.random.default_rng(7)
-    blocks = rng.integers(0, 2, size=(64, 128))
+    """Schematic: bit-slicing is a transpose of the (block, bit) matrix."""
+    blocks = np.array([
+        [0, 1, 1, 0, 1, 0, 1, 1],
+        [1, 1, 0, 0, 1, 0, 0, 1],
+        [0, 0, 1, 1, 0, 1, 1, 0],
+        [1, 0, 1, 0, 0, 1, 0, 1],
+    ])
+    bits = [7, 6, 5, 4, 3, 2, 1, 0]
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 4.6), dpi=150)
-    ax1.imshow(blocks, aspect="auto", cmap="Greys", interpolation="nearest")
-    ax1.set_title("Byte view: 64 blocks x 128 bits\n(row = block, column = bit position)")
-    ax1.set_xlabel("bit position inside block (0..127)")
-    ax1.set_ylabel("block index (0..63)")
-    ax1.set_yticks([0, 31, 63])
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 4.4), dpi=150)
 
-    slices = blocks.T
-    ax2.imshow(slices, aspect="auto", cmap="Greys", interpolation="nearest")
-    ax2.set_title("Bit-sliced view: 128 slices x 64 bits\n(row = bit plane, column = block lane)")
-    ax2.set_xlabel("block lane inside one 64-bit word")
-    ax2.set_ylabel("bit plane index (0..127)")
-    ax2.set_yticks([])
+    draw_grid(ax1, blocks, bits, [f"block {i}" for i in range(4)],
+              "bit position inside the 8-bit block", "block index",
+              "Byte view: one row = one block")
+    draw_grid(ax2, blocks.T, [f"lane {i}" for i in range(4)],
+              [f"plane {p}" for p in bits],
+              "block lane inside one 64-bit word", "bit plane index",
+              "Bit-sliced view: one row = one plane")
 
-    fig.tight_layout()
+    # highlight block 1 on the left and its column on the right
+    ax1.add_patch(plt.Rectangle((-0.5, 0.5), 8, 1, facecolor="red", alpha=0.15,
+                                edgecolor="red", lw=2))
+    ax2.add_patch(plt.Rectangle((0.5, -0.5), 1, 8, facecolor="red", alpha=0.15,
+                                edgecolor="red", lw=2))
+
+    fig.subplots_adjust(wspace=0.3)
+    fig.suptitle("Bit-slicing = transpose  (simplified: 4 blocks x 8 bits; "
+                 "the implementation uses 64 blocks x 128 bits)", fontsize=10)
+    fig.tight_layout(rect=(0, 0, 1, 0.92))
     out = os.path.join(IMG, "bitslicing-layout.png")
     fig.savefig(out)
     print("saved:", out)
 
 
 def main():
-    ms = load()
-    plot_overview(ms)
+    plot_overview(load())
     plot_layout()
 
 
