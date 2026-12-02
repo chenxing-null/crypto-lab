@@ -13,7 +13,7 @@ Coursework and study notes for *Cryptographic Engineering*. Every experiment inc
 | 03 | [AES-128-ECB bit-slicing](experiments/03-aes-bitsliced/README.en.md) | Boolean-gate S-box, constant time | ✅ done |
 | 04 | [AES-128-ECB on GPU](experiments/04-aes-gpu/README.en.md) | CUDA, constant/shared memory, Provider | ✅ done |
 | 05 | [SM4 with AES-NI](experiments/05-sm4-aesni/README.en.md) | Isomorphic S-box, AES-NI, 8-block pipeline | ✅ done |
-| 06 | RSA-2048 with Montgomery | CIOS multiplication, Montgomery ladder | ⬜ pending |
+| 06 | [RSA with Montgomery arithmetic](experiments/06-rsa-montgomery/README.en.md) | CRT, windowing, two threads, Provider | ✅ done |
 | 07 | SHA-256 with SHA-NI | Merkle–Damgård, SHA extensions | ⬜ pending |
 
 ## Layout

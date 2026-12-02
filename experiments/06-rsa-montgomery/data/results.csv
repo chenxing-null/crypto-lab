@@ -1,0 +1,7 @@
+﻿method,ms_per_op,note
+baseline,3.43,2048-bit d / bit-by-bit / single thread
+crt_serial,0.94,1024-bit CRT / 4-bit window / single thread
+crt_parallel,0.71,1024-bit CRT / 4-bit window / 2 threads
+openssl_bn_mod_exp,1.45,OpenSSL BN_mod_exp (no CRT)
+provider_plain,3.63,provider KDF plain modpow
+provider_crt,0.83,provider KDF CRT mode
