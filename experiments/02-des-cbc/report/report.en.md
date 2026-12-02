@@ -120,7 +120,7 @@ The final version uses SP tables and rotated halves to cut even more permutation
 
 ![1 GB comparison](../docs/images/1gb-comparison.png)
 
-## 7. Timing side channel (part of experiment 2)
+## 7. Timing side channel
 
 ### 7.1 Design
 
