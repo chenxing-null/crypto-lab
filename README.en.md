@@ -14,7 +14,7 @@ Coursework and study notes for *Cryptographic Engineering*. Every experiment inc
 | 04 | [AES-128-ECB on GPU](experiments/04-aes-gpu/README.en.md) | CUDA, constant/shared memory, Provider | ✅ done |
 | 05 | [SM4 with AES-NI](experiments/05-sm4-aesni/README.en.md) | Isomorphic S-box, AES-NI, 8-block pipeline | ✅ done |
 | 06 | [RSA with Montgomery arithmetic](experiments/06-rsa-montgomery/README.en.md) | CRT, windowing, two threads, Provider | ✅ done |
-| 07 | SHA-256 with SHA-NI | Merkle–Damgård, SHA extensions | ⬜ pending |
+| 07 | [SHA-256 with SHA-NI](experiments/07-sha256-ni/README.en.md) | SHA extensions, digest Provider | ✅ done |
 
 ## Layout
 

@@ -14,7 +14,7 @@
 | 04 | [AES-128-ECB GPU 实现](experiments/04-aes-gpu/README.md) | CUDA、常量/共享内存、Provider | ✅ 完成 |
 | 05 | [SM4 的 AES-NI 实现](experiments/05-sm4-aesni/README.md) | 同构映射、AES-NI、8 块流水 | ✅ 完成 |
 | 06 | [RSA 与蒙哥马利模幂](experiments/06-rsa-montgomery/README.md) | CRT、窗口法、双线程、Provider | ✅ 完成 |
-| 07 | SHA-256 + SHA-NI | MD 结构、SHA 扩展指令 | ⬜ 待整理 |
+| 07 | [SHA-NI 加速 SHA-256](experiments/07-sha256-ni/README.md) | SHA 扩展指令、Digest Provider | ✅ 完成 |
 
 ## 目录结构
 
