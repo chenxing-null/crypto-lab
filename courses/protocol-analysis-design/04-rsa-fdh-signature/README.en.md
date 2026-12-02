@@ -61,7 +61,7 @@ src/blind_signature.py  blind-signature voting demo
 src/socket/             Signer / Verifier (POSIX)
 scripts/                build/run script for WSL
 build.ps1 / verify.ps1
-docs/images/            diagram, run screenshots, original/ process screenshots
+docs/images/            diagram, run screenshots
 ```
 
 ## Report and screenshots
@@ -72,4 +72,4 @@ docs/images/            diagram, run screenshots, original/ process screenshots
 | 完整报告（中文） | [`report/report.md`](report/report.md) |
 | Diagram | [`docs/images/`](docs/images/) |
 | Run screenshots | [`docs/images/runs/`](docs/images/runs/) |
-| Process screenshots (appendix, figures 1–10) | [`docs/images/original/`](docs/images/original/) |
+| Original process screenshots (figures) | Not included: they contained personal information |

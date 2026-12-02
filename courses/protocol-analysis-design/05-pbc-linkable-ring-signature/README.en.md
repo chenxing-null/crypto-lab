@@ -62,7 +62,7 @@ src/python/group_signature.py   BBS04 group-signature demo
 src/pypbc/                      pypbc binding source (patched for Python 3.12)
 scripts/run_pbc.sh              one-shot build/run script for WSL
 verify.ps1                      Windows-side verification entry (drives WSL)
-docs/images/                    diagram, run screenshots, original/ process screenshots
+docs/images/                    diagram, run screenshots
 ```
 
 ## Report and screenshots
@@ -73,4 +73,4 @@ docs/images/                    diagram, run screenshots, original/ process scre
 | 完整报告（中文） | [`report/report.md`](report/report.md) |
 | Diagram | [`docs/images/linkable-ring.png`](docs/images/linkable-ring.png) |
 | Run screenshots | [`docs/images/runs/`](docs/images/runs/) |
-| Process screenshots (appendix, figures 1–10) | [`docs/images/original/`](docs/images/original/) |
+| Original process screenshots (figures) | Not included: they contained personal information |

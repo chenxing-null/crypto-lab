@@ -56,7 +56,7 @@ adds `payload_ratio = tcp.len / frame.len`, and writes `data/final_dataset.csv`.
 ## 4. Original dataset analysis (course-provided attack data)
 
 The course `dataset_attack.csv` has roughly 700k rows; together with 50 self-collected normal samples
-the original run concluded (original screenshots in appendix figures 3–4):
+the original run concluded (original screenshots in the local copy of the report, figures 3–4):
 
 | Observation | Conclusion |
 |---|---|

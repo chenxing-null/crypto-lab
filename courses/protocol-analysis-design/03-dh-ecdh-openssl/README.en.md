@@ -68,7 +68,7 @@ src/tls/       TLS 1.3 chat, certificate generation script (POSIX)
 scripts/       build/run scripts for WSL
 build.ps1      Windows-side build
 verify.ps1     compile and run every sub-experiment
-docs/images/   diagrams, run screenshots, original/ process screenshots
+docs/images/   diagrams, run screenshots
 ```
 
 ## Report and screenshots
@@ -79,4 +79,4 @@ docs/images/   diagrams, run screenshots, original/ process screenshots
 | 完整报告（中文） | [`report/report.md`](report/report.md) |
 | Diagrams | [`docs/images/`](docs/images/) |
 | Run screenshots | [`docs/images/runs/`](docs/images/runs/) |
-| Process screenshots (appendix, figures 1–24) | [`docs/images/original/`](docs/images/original/) |
+| Original process screenshots (figures) | Not included: they contained personal information |

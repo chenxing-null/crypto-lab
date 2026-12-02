@@ -64,7 +64,7 @@ src/merge_dataset.py     合并、打标、计算 payload_ratio
 src/analyze_traffic.py   四视图分析
 scripts/capture.sh       WSL 抓包脚本
 data/                    生成的 CSV（不纳入版本库）
-docs/images/             流程图、四视图、运行截图、original/ 过程截图
+docs/images/             流程图、四视图、运行截图、
 ```
 
 ## 报告与截图
@@ -76,4 +76,4 @@ docs/images/             流程图、四视图、运行截图、original/ 过程
 | 分析流程图 | [`docs/images/traffic-pipeline.png`](docs/images/traffic-pipeline.png) |
 | 四视图分析 | [`docs/images/security_analysis_report.png`](docs/images/security_analysis_report.png) |
 | 运行截图 | [`docs/images/runs/`](docs/images/runs/) |
-| 过程截图（附录，图 1–9） | [`docs/images/original/`](docs/images/original/) |
+| 原始过程截图（附录图） | 因含个人信息未收录 |

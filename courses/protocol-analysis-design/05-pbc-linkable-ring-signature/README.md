@@ -64,7 +64,7 @@ src/python/group_signature.py   BBS04 群签名 demo
 src/pypbc/                      pypbc 绑定源码（已打 Python 3.12 补丁）
 scripts/run_pbc.sh              WSL 下的一键构建运行脚本
 verify.ps1                      Windows 侧验证入口（调用 WSL）
-docs/images/                    示意图、运行截图、original/ 过程截图
+docs/images/                    示意图、运行截图、
 ```
 
 ## 报告与截图
@@ -75,4 +75,4 @@ docs/images/                    示意图、运行截图、original/ 过程截�
 | Full report (English) | [`report/report.en.md`](report/report.en.md) |
 | 示意图 | [`docs/images/linkable-ring.png`](docs/images/linkable-ring.png) |
 | 运行截图 | [`docs/images/runs/`](docs/images/runs/) |
-| 过程截图（附录，图 1–10） | [`docs/images/original/`](docs/images/original/) |
+| 原始过程截图（附录图） | 因含个人信息未收录 |

@@ -64,7 +64,7 @@ src/merge_dataset.py     merge, label, payload_ratio
 src/analyze_traffic.py   four-view analysis
 scripts/capture.sh       capture script for WSL
 data/                    generated CSVs (not tracked)
-docs/images/             pipeline diagram, four views, run screenshot, original/ process screenshots
+docs/images/             pipeline diagram, four views, run screenshot
 ```
 
 ## Report and screenshots
@@ -76,4 +76,4 @@ docs/images/             pipeline diagram, four views, run screenshot, original/
 | Pipeline diagram | [`docs/images/traffic-pipeline.png`](docs/images/traffic-pipeline.png) |
 | Four-view analysis | [`docs/images/security_analysis_report.png`](docs/images/security_analysis_report.png) |
 | Run screenshot | [`docs/images/runs/`](docs/images/runs/) |
-| Process screenshots (appendix, figures 1–9) | [`docs/images/original/`](docs/images/original/) |
+| Original process screenshots (figures) | Not included: they contained personal information |

@@ -61,7 +61,7 @@ src/blind_signature.py  盲签名投票 demo
 src/socket/             Signer / Verifier（POSIX）
 scripts/                WSL 下的构建运行脚本
 build.ps1 / verify.ps1
-docs/images/            流程图、运行截图、original/ 过程截图
+docs/images/            流程图、运行截图、
 ```
 
 ## 报告与截图
@@ -72,4 +72,4 @@ docs/images/            流程图、运行截图、original/ 过程截图
 | Full report (English) | [`report/report.en.md`](report/report.en.md) |
 | 流程图 | [`docs/images/`](docs/images/) |
 | 运行截图 | [`docs/images/runs/`](docs/images/runs/) |
-| 过程截图（附录，图 1–10） | [`docs/images/original/`](docs/images/original/) |
+| 原始过程截图（附录图） | 因含个人信息未收录 |
