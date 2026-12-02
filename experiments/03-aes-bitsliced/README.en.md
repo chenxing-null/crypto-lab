@@ -110,6 +110,14 @@ Time grows strictly linearly with size, about 62 ms per MB. Bit-slicing trades t
 
 - For 1 KB / 100 KB / 1 MB / 3 MB+7 B files, the ciphertext MD5 **matches `openssl enc -aes-128-ecb`** and decrypts back correctly.
 
+## Provider wrapper
+
+The implementation is also packaged as an OpenSSL 3 Provider (`AES-128-ECB-BIT`), callable from `openssl enc` and the EVP API — see [`provider/`](provider/README.en.md):
+
+- `selftest.exe`: 38 byte-for-byte checks against OpenSSL `AES-128-ECB`;
+- file level: four sizes match in MD5 and decrypt correctly;
+- about 15 MB/s on random data, consistent with the file-level measurement.
+
 ## Report and data
 
 | Content | Location |

@@ -65,7 +65,8 @@ The program reads a file, applies PKCS#7 padding, times only the encryption with
 ### 5.3 Verification method
 
 1. ciphertext MD5 for four file sizes (1 KB / 100 KB / 1 MB / 3 MB+7 B) matches OpenSSL;
-2. decryption check: OpenSSL returns exactly the padded plaintext.
+2. decryption check: OpenSSL returns exactly the padded plaintext;
+3. Provider wrapper: `provider/` exposes `AES-128-ECB-BIT`; `selftest.exe` compares 38 cases byte-for-byte with OpenSSL.
 
 ## 6. Results and analysis
 
@@ -92,6 +93,7 @@ Analysis:
 |---|---|
 | Ciphertext MD5 vs OpenSSL for four sizes | **4/4 identical** |
 | OpenSSL decrypts our ciphertext | **4/4 return the padded plaintext** |
+| Provider (EVP) byte-for-byte comparison | **38 checks, all passed** |
 
 ## 8. Conclusions
 

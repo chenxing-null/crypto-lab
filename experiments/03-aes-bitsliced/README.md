@@ -110,6 +110,14 @@ y0=x1, y1=x2, y2=x3, y3=x4^x0, y4=x5^x0, y5=x6, y6=x7^x0, y7=x0
 
 - 1 KB / 100 KB / 1 MB / 3 MB+7 B 四种文件：本程序密文 MD5 与 `openssl enc -aes-128-ecb` **完全一致**，且可正确解密还原。
 
+## Provider 封装
+
+实现同时被包装成 OpenSSL 3 Provider（算法名 `AES-128-ECB-BIT`），可被 `openssl enc` 与 EVP 接口直接调用，见 [`provider/`](provider/README.md)：
+
+- `selftest.exe`：38 项与 OpenSSL `AES-128-ECB` 逐字节一致；
+- 文件级：4 种大小密文 MD5 一致且可正确解密；
+- 随机数据下吞吐约 15 MB/s，与文件级测量一致。
+
 ## 报告与数据
 
 | 内容 | 位置 |

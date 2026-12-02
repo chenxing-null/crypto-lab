@@ -6,7 +6,7 @@ $env:PATH = "$OpenSSL\bin;$env:PATH"
 
 Push-Location $here
 try {
-    & g++ -O3 -std=c++17 -o aes_bitsliced.exe main.cpp
+    & g++ -O3 -std=c++17 -o aes_bitsliced.exe src/main.cpp
     if ($LASTEXITCODE -ne 0) { throw 'build failed' }
     Get-Item aes_bitsliced.exe | Select-Object Name, Length
     Write-Host 'build finished'
