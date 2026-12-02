@@ -15,7 +15,7 @@ described below.
 |---|------------|------|-------|--------|
 | 01 | [Needham-Schroeder public-key protocol](01-needham-schroeder-proverif/README.en.md) | formal verification | ProVerif analysis, MITM, authentication and secrecy | ✅ done |
 | 02 | [TLS handshake](02-tls-handshake-proverif/README.en.md) | formal verification | MITM, mutual authentication, forward secrecy, RoR | ✅ done |
-| 03 | DH / ECDH key agreement | implementation | OpenSSL C++, other languages, sockets, TLS | ⬜ not started |
+| 03 | [DH / ECDH key agreement](03-dh-ecdh-openssl/README.en.md) | implementation | OpenSSL C++, Rust, sockets, TLS 1.3 | ✅ done |
 
 ## Prerequisites
 

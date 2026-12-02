@@ -1,0 +1,8 @@
+[package]
+name = "ecdh"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+p256 = { version = "0.13", features = ["ecdh"] }
+rand_core = "0.6"
