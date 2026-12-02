@@ -118,6 +118,7 @@ Analysis:
 | SHA-NI implementation | [`../src/shani/`](../src/shani/) |
 | Provider | [`../provider/`](../provider/README.en.md) |
 | Program-level data | [`../data/program_results.csv`](../data/program_results.csv) |
+| Plotting script | [`../data/plot_summary.py`](../data/plot_summary.py) |
 | Provider data | [`../data/provider_results.csv`](../data/provider_results.csv) |
 | Charts | [`../docs/images/`](../docs/images/) |
 | Build and verify | [`../build.ps1`](../build.ps1), [`../verify.ps1`](../verify.ps1) |

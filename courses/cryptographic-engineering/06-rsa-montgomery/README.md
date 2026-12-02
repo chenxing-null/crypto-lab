@@ -80,4 +80,5 @@ RSA 属非对称原语，OpenSSL provider 需要 keymgmt + asym_cipher；这里�
 | 原始实现（MSVC） | [`src/rsa2048.c`](src/rsa2048.c) |
 | 优化实现 | [`src/rsa_mont.cpp`](src/rsa_mont.cpp) |
 | 数据 | [`data/results.csv`](data/results.csv) |
+| 绘图脚本 | [`data/plot_summary.py`](data/plot_summary.py) |
 | 图表 | [`docs/images/`](docs/images/) |

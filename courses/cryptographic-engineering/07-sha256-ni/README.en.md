@@ -76,6 +76,7 @@ SHA-NI matches OpenSSL's built-in implementation (both use the hardware instruct
 | Full report (English) | [`report/report.en.md`](report/report.en.md) |
 | 完整报告（中文） | [`report/report.md`](report/report.md) |
 | Program-level data | [`data/program_results.csv`](data/program_results.csv) |
+| Plotting script | [`data/plot_summary.py`](data/plot_summary.py) |
 | Provider data | [`data/provider_results.csv`](data/provider_results.csv) |
 | Raw measurements | [`data/data.xlsx`](data/data.xlsx) |
 | Charts | [`docs/images/`](docs/images/) |

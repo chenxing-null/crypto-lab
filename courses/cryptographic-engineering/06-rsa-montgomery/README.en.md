@@ -80,4 +80,5 @@ RSA is an asymmetric primitive; exposing it through an OpenSSL provider needs ke
 | Original implementation (MSVC) | [`src/rsa2048.c`](src/rsa2048.c) |
 | Optimised implementation | [`src/rsa_mont.cpp`](src/rsa_mont.cpp) |
 | Data | [`data/results.csv`](data/results.csv) |
+| Plotting script | [`data/plot_summary.py`](data/plot_summary.py) |
 | Charts | [`docs/images/`](docs/images/) |

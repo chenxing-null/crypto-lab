@@ -150,5 +150,6 @@ return crt_combine(k, mp, mq);
 | 优化实现 | [`../src/rsa_mont.cpp`](../src/rsa_mont.cpp) |
 | Provider | [`../provider/`](../provider/README.md) |
 | 数据 | [`../data/results.csv`](../data/results.csv) |
+| 绘图脚本 | [`../data/plot_summary.py`](../data/plot_summary.py) |
 | 图表 | [`../docs/images/`](../docs/images/) |
 | 构建与验证 | [`../build.ps1`](../build.ps1)、[`../verify.ps1`](../verify.ps1) |

@@ -118,6 +118,7 @@ Provider 基准（8 MB 缓冲区）：
 | SHA-NI 实现 | [`../src/shani/`](../src/shani/) |
 | Provider | [`../provider/`](../provider/README.md) |
 | 程序级数据 | [`../data/program_results.csv`](../data/program_results.csv) |
+| 绘图脚本 | [`../data/plot_summary.py`](../data/plot_summary.py) |
 | Provider 数据 | [`../data/provider_results.csv`](../data/provider_results.csv) |
 | 图表 | [`../docs/images/`](../docs/images/) |
 | 构建与验证 | [`../build.ps1`](../build.ps1)、[`../verify.ps1`](../verify.ps1) |

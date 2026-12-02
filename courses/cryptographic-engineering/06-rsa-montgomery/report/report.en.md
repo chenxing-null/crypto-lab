@@ -150,5 +150,6 @@ Analysis:
 | Optimised implementation | [`../src/rsa_mont.cpp`](../src/rsa_mont.cpp) |
 | Provider | [`../provider/`](../provider/README.en.md) |
 | Data | [`../data/results.csv`](../data/results.csv) |
+| Plotting script | [`../data/plot_summary.py`](../data/plot_summary.py) |
 | Charts | [`../docs/images/`](../docs/images/) |
 | Build and verify | [`../build.ps1`](../build.ps1), [`../verify.ps1`](../verify.ps1) |

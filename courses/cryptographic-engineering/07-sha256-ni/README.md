@@ -76,6 +76,7 @@ SHA-NI 版与 OpenSSL 内置实现基本持平（两者都用 SHA-NI）。
 | 完整报告（中文） | [`report/report.md`](report/report.md) |
 | Full report (English) | [`report/report.en.md`](report/report.en.md) |
 | 程序级数据 | [`data/program_results.csv`](data/program_results.csv) |
+| 绘图脚本 | [`data/plot_summary.py`](data/plot_summary.py) |
 | Provider 数据 | [`data/provider_results.csv`](data/provider_results.csv) |
 | 原始数据 | [`data/data.xlsx`](data/data.xlsx) |
 | 图表 | [`docs/images/`](docs/images/) |
