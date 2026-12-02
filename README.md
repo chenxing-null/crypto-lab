@@ -37,7 +37,21 @@ crypto-lab/
 - Windows 11
 - MSYS2 UCRT64：gcc 14、OpenSSL 3.4.1
 - Visual Studio 2022 / CUDA 12.6（部分实验）
-- Python 3.12（绘图，需 `matplotlib`、`openpyxl`）
+- Python 3.12（绘图，依赖见 [`requirements.txt`](requirements.txt)）
+
+### Python 依赖安装
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+
+激活后即可运行绘图脚本，例如：
+
+```powershell
+python experiments/01-aes-ctr/data/plot_summary.py
+```
 
 ## 快速开始
 

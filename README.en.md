@@ -37,7 +37,21 @@ crypto-lab/
 - Windows 11
 - MSYS2 UCRT64: gcc 14, OpenSSL 3.4.1
 - Visual Studio 2022 / CUDA 12.6 (some experiments)
-- Python 3.12 for plotting (`matplotlib`, `openpyxl`)
+- Python 3.12 for plotting (see [`requirements.txt`](requirements.txt))
+
+### Installing the Python dependencies
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+
+Then run a plotting script, for example:
+
+```powershell
+python experiments/01-aes-ctr/data/plot_summary.py
+```
 
 ## Quick start
 

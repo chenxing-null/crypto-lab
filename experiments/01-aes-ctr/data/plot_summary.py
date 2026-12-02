@@ -4,7 +4,7 @@
 Reads  : ../data/data.xlsx
 Writes : ../docs/images/overview.png
 
-Requires: pip install matplotlib openpyxl
+Requires: pip install -r requirements.txt (matplotlib, openpyxl)
 Usage   : python plot_summary.py
 """
 import os

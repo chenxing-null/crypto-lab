@@ -1,0 +1,6 @@
+﻿# Python dependencies for the data analysis / plotting scripts
+matplotlib>=3.7
+numpy>=1.24
+openpyxl>=3.1
+pandas>=2.0
+seaborn>=0.13
