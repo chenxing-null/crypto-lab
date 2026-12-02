@@ -50,6 +50,13 @@ id_rsa*
 id_ed25519*
 *.pub
 
+# ---- 证书（脚本生成，不入库） ----
+*.crt
+certs/
+
+# ---- Rust ----
+target/
+
 # ---- 系统 ----
 Thumbs.db
 desktop.ini

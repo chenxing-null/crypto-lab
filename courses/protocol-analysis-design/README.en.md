@@ -5,37 +5,57 @@
 > Course: Cryptographic Protocol Analysis and Design
 > Back to: [crypto-lab](../../README.en.md)
 
-This directory hosts the experiments of the course. The course is centred on formal verification, so the layout is organised around that rather than around the performance-oriented layout of [Cryptographic Engineering](../cryptographic-engineering/README.en.md).
+This directory hosts the experiments of the course. They fall into two groups: **formal verification**
+(01–02) and **implementation of protocols and primitives** (03 onwards). The two groups use different layouts,
+described below.
 
 ## Experiments
 
-| # | Experiment | Topic | Status |
-|---|------------|-------|--------|
-| 01 | [Needham-Schroeder public-key protocol](01-needham-schroeder-proverif/README.en.md) | ProVerif analysis, MITM, re-check of authentication and secrecy | ✅ done |
-| 02 | [TLS handshake](02-tls-handshake-proverif/README.en.md) | MITM, mutual authentication, forward secrecy, RoR | ✅ done |
+| # | Experiment | Type | Topic | Status |
+|---|------------|------|-------|--------|
+| 01 | [Needham-Schroeder public-key protocol](01-needham-schroeder-proverif/README.en.md) | formal verification | ProVerif analysis, MITM, authentication and secrecy | ✅ done |
+| 02 | [TLS handshake](02-tls-handshake-proverif/README.en.md) | formal verification | MITM, mutual authentication, forward secrecy, RoR | ✅ done |
+| 03 | DH / ECDH key agreement | implementation | OpenSSL C++, other languages, sockets, TLS | ⬜ not started |
 
 ## Prerequisites
 
-- [ProVerif 2.05](https://bblanche.gitlabpages.inria.fr/proverif/): the Windows binary package works out of the box;
+- **Formal verification (01–02)**: [ProVerif 2.05](https://bblanche.gitlabpages.inria.fr/proverif/); the Windows
+  binary package works out of the box;
+- **Implementation (03 onwards)**: a C++ toolchain and OpenSSL 3.x (MSYS2 UCRT64 or Visual Studio 2022); the Rust
+  toolchain is installed when an experiment needs it;
 - PowerShell 5.1 or later;
-- inside any experiment directory, run `.\verify.ps1` to re-run all of its models and check the expectations.
+- inside any experiment directory, run `.\verify.ps1` to re-run the experiment and check the expectations.
 
 ## Planned layout
 
-Each experiment follows the needs of this course (formal verification, no performance benchmarks):
+**Formal-verification experiments** (01–02):
 
 ```
 01-xxx/
-├─ src/            protocol models (ProVerif, etc.); corrected fixes in src/fixed/
+├─ src/            protocol models; re-checked / fixed models in src/fixed/
 ├─ report/         lab report (Chinese / English)
 ├─ docs/images/    protocol diagrams; original screenshots in docs/images/original/
 └─ verify.ps1      one-shot re-run and result check
 ```
 
+**Implementation experiments** (03 onwards):
+
+```
+03-xxx/
+├─ src/            source code, grouped by sub-experiment or language (cpp/, rust/, socket/, tls/, ...)
+├─ report/         lab report (Chinese / English)
+├─ docs/images/    diagrams and run screenshots; original screenshots in docs/images/original/
+├─ data/           experimental data (optional)
+├─ build.ps1       build script (when needed)
+└─ verify.ps1      compile and check the run results
+```
+
 ## Conventions
 
 - every experiment ships a bilingual README and report;
-- reports are condensed from the original `.doc` / `.docx`, with the original screenshots kept as records;
-- vulnerable and fixed models are kept apart (`src/` and `src/fixed/`), and every fix includes reachability checks;
-- `verify.ps1` re-runs every model: vulnerable ones must still be broken, fixed ones must hold with reachable events;
-- when diagrams help, include protocol-flow / attack-flow figures.
+- **formal verification**: describe the protocol, the events and the queries; authentication queries must include
+  reachability checks, so that "the query is true" is not confused with "something was actually verified";
+- **implementation**: document dependencies, build and run steps; `verify.ps1` must compile from source and
+  reproduce the key outputs;
+- reports are condensed from the original `.doc` / `.docx`, with the original screenshots kept as a process record;
+- all conclusions are based on actual run results.
