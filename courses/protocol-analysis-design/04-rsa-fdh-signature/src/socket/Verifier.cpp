@@ -195,7 +195,6 @@ public:
 
     void run(const string& host, int port) {
         cout << COLOR_BLUE << "-------- RSA 数字签名 - 验证者 --------" << COLOR_RESET << endl;
-        cout << COLOR_BLUE << "---------  示例用户 ---------" << COLOR_RESET << endl;
 
         if (!connectToServer(host, port)) {
             return;

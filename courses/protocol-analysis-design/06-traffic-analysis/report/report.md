@@ -134,22 +134,4 @@
 
 ## 附录：实验过程截图
 
-实验过程中的截图（图 1–图 9）。
-
-![过程截图 1](../docs/images/original/fig01.png)
-
-![过程截图 2](../docs/images/original/fig02.png)
-
-![过程截图 3](../docs/images/original/fig03.png)
-
-![过程截图 4](../docs/images/original/fig04.png)
-
-![过程截图 5](../docs/images/original/fig05.png)
-
-![过程截图 6](../docs/images/original/fig06.png)
-
-![过程截图 7](../docs/images/original/fig07.png)
-
-![过程截图 8](../docs/images/original/fig08.png)
-
-![过程截图 9](../docs/images/original/fig09.jpg)
+> 原始过程截图包含姓名、学号等个人信息，出于隐私保护已从仓库移除；如需查看，请参见本地保存的原始实验报告。

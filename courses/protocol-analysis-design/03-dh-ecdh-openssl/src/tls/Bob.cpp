@@ -49,7 +49,6 @@ public:
     bool initialize()
     {
         cout << COLOR_BLUE << "-------- TLS加密聊天 - Bob --------" << COLOR_RESET << endl;
-        cout << COLOR_BLUE << "---------  示例用户 ---------" << COLOR_RESET << endl;
 
         // 初始化OpenSSL
         SSL_library_init();

@@ -253,7 +253,6 @@ public:
 
     void run(int port) {
         cout << COLOR_CYAN << "-------- RSA 数字签名 - 签名者 --------" << COLOR_RESET << endl;
-        cout << COLOR_CYAN << "---------  示例用户 ---------" << COLOR_RESET << endl;
 
         if (!initializeServer(port)) {
             return;

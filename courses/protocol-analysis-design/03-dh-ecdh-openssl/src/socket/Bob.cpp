@@ -223,7 +223,6 @@ public:
     void run(const string &host, int port)
     {
         cout << COLOR_BLUE << "-------- ECDH密钥交换 - Bob --------" << COLOR_RESET << endl;
-        cout << COLOR_BLUE << "---------  示例用户 ---------" << COLOR_RESET << endl;
 
         if (!connectToServer(host, port))
         {

@@ -151,24 +151,4 @@ and accountability towards the manager.
 
 ## Appendix: process screenshots
 
-Terminal screenshots from the experiment (figures 1–10).
-
-![Process screenshot 1](../docs/images/original/fig01.png)
-
-![Process screenshot 2](../docs/images/original/fig02.png)
-
-![Process screenshot 3](../docs/images/original/fig03.jpg)
-
-![Process screenshot 4](../docs/images/original/fig04.jpg)
-
-![Process screenshot 5](../docs/images/original/fig05.png)
-
-![Process screenshot 6](../docs/images/original/fig06.png)
-
-![Process screenshot 7](../docs/images/original/fig07.png)
-
-![Process screenshot 8](../docs/images/original/fig08.jpg)
-
-![Process screenshot 9](../docs/images/original/fig09.jpg)
-
-![Process screenshot 10](../docs/images/original/fig10.png)
+> The original screenshots contained personal information (name, student ID) and have been removed from this repository for privacy; see the local copy of the original report if needed.

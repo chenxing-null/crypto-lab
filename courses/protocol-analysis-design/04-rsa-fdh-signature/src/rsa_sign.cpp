@@ -79,7 +79,6 @@ int main() {
     OpenSSL_add_all_algorithms();
     ERR_load_crypto_strings();
     
-    cout << "-------- \t示例用户 --------" << endl;
     cout << "-------- RSA 数字签名 Demo --------" << endl << endl;
 
     try {

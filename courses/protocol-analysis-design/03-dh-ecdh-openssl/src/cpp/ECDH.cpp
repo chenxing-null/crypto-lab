@@ -35,7 +35,6 @@ string bn2hex(const BIGNUM *bn)
 int main()
 {
     OpenSSL_add_all_algorithms();
-    cout << "-------- \t示例用户 --------" << endl;
     cout << "-------- ECDH 椭圆曲线密钥交换 Demo --------" << endl;
 
     // 1. 选择椭圆曲线 prime256v1 (secp256r1)

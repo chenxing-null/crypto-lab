@@ -23,7 +23,6 @@ fn to_hex(bytes: &[u8], limit: usize) -> String {
 }
 
 fn main() {
-    println!("-------- \t示例用户 --------");
     println!("-------- ECDH 椭圆曲线密钥交换 Demo --------");
 
     // 1. 选择曲线 prime256v1
