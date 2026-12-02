@@ -22,6 +22,17 @@
 | 06 | [RSA 与蒙哥马利模幂](06-rsa-montgomery/README.md) | CRT、窗口法、双线程、Provider | ✅ 完成 |
 | 07 | [SHA-NI 加速 SHA-256](07-sha256-ni/README.md) | SHA 扩展指令、Digest Provider | ✅ 完成 |
 
+## 与 OpenSSL 的对比
+
+本机（i5-12500H，OpenSSL 3.4.1）按同口径（EVP/Provider、随机数据）复核后，**确实优于 OpenSSL** 的是：
+
+| 实验 | 本实现 | OpenSSL | 结果 |
+|---|---:|---:|---|
+| 05 SM4-ECB（AES-NI） | ~500 MB/s | ~165 MB/s | **约 3.0 倍** |
+| 01 AES-128-CTR（AES-NI + 16 线程） | 22.4 GB/s（8 MB） | 10.2 GB/s（单线程） | 约 2.2 倍（线程数不同） |
+| 01 同上，同样 16 线程切分 | 18.3 GB/s（1 GB） | 15.3 GB/s | 约 1.2 倍（同口径） |
+
+其余实验未超过 OpenSSL：SHA-256（SHA-NI）1934 vs 1921 MB/s 基本持平；RSA 0.68 vs 0.445 ms/op、GPU AES 10.3 vs 12.7 GB/s 更慢。DES-CBC 程序级曾测得 102.6 vs 90.0 MB/s，但 EVP 同口径为 71.8 vs 93.9 MB/s，优势未复现，暂不计入。
 ## 实验目录结构
 
 每个实验采用同一套布局：

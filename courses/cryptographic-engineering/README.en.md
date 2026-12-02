@@ -22,6 +22,17 @@ Every experiment includes compilable source, a lab report, raw data and charts; 
 | 06 | [RSA with Montgomery arithmetic](06-rsa-montgomery/README.en.md) | CRT, windowing, two threads, Provider | ✅ done |
 | 07 | [SHA-256 with SHA-NI](07-sha256-ni/README.en.md) | SHA extensions, digest Provider | ✅ done |
 
+## Comparison with OpenSSL
+
+After a like-for-like check on this machine (i5-12500H, OpenSSL 3.4.1; EVP/Provider harness, random data), these are the optimisations that genuinely beat OpenSSL:
+
+| Experiment | Ours | OpenSSL | Result |
+|---|---:|---:|---|
+| 05 SM4-ECB (AES-NI) | ~500 MB/s | ~165 MB/s | **~3.0×** |
+| 01 AES-128-CTR (AES-NI, 16 threads) | 22.4 GB/s (8 MB) | 10.2 GB/s (single thread) | ~2.2× (thread count differs) |
+| 01 same, 16-thread split | 18.3 GB/s (1 GB) | 15.3 GB/s | ~1.2× (like-for-like) |
+
+The remaining experiments do not beat OpenSSL: SHA-256 (SHA-NI) is on par (1934 vs 1921 MB/s); RSA (0.68 vs 0.445 ms/op) and GPU AES (10.3 vs 12.7 GB/s) are slower. DES-CBC measured 102.6 vs 90.0 MB/s at program level, but the EVP comparison gives 71.8 vs 93.9 MB/s, so the advantage did not reproduce and is not counted.
 ## Experiment layout
 
 Every experiment uses the same layout:
