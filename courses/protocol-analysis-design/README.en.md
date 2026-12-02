@@ -17,6 +17,7 @@ described below.
 | 02 | [TLS handshake](02-tls-handshake-proverif/README.en.md) | formal verification | MITM, mutual authentication, forward secrecy, RoR | ✅ done |
 | 03 | [DH / ECDH key agreement](03-dh-ecdh-openssl/README.en.md) | implementation | OpenSSL C++, Rust, sockets, TLS 1.3 | ✅ done |
 | 04 | [RSA-FDH signatures](04-rsa-fdh-signature/README.en.md) | implementation | OpenSSL C++, Python, sockets, blind signatures | ✅ done |
+| 05 | [PBC linkable ring signature](05-pbc-linkable-ring-signature/README.en.md) | implementation | PBC C, pypbc, BBS04 group signature | ✅ done |
 
 ## Prerequisites
 
