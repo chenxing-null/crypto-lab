@@ -1,0 +1,93 @@
+free c: channel. (* 开辟一个信道 *)
+(* Public key encryption *) (* 采用公钥加密 *)
+type pkey. (* 声明公钥类型 *)
+type skey. (* 声明私钥类型 *)
+fun pk(skey): pkey. (* 函数：从私钥生成公钥 *)
+fun aenc(bitstring, pkey): bitstring. (* 非对称加密函数 *)
+reduc forall x: bitstring, y: skey; adec(aenc(x, pk(y)),y) = x. (* 解密规约规则 *)
+
+(* Signatures *)
+type spkey. (* 声明签名公钥类型 *)
+type sskey. (* 声明签名私钥类型 *)
+fun spk(sskey): spkey. (* 公钥生成函数 *)
+fun sign(bitstring, sskey): bitstring. (* 签名函数：用私钥对消息进行签名 *)
+(* 定义从签名中提取原始信息的行为 -- 对于任意消息 x 和 私钥 y ，从签名 sign(x, y) 中提取消息得到 x *)
+reduc forall x: bitstring, y: sskey; getmess(sign(x,y)) = x.
+reduc forall x: bitstring, y: sskey; checksign(sign(x,y), spk(y)) = x. (* 定义验签 *)
+
+(* Shared key encryption *)
+(* 定义对称加密函数 senc, bitstring(first):message, bitstring(second):share-key, return bitstring:密文 *)
+(* senc(明文， 密钥) = 密文 *)
+fun senc(bitstring,bitstring): bitstring.
+(* 定义解密的正确性条件 *)
+(* forall x: bitstring, y: bitstring: 对所有明文 x 和密钥 y *)
+(* sdec(senc(x, y)) 用密钥 y 解密用同一个密钥 y 加密的密文 *)
+(* =x: 结果等于明文 x *)
+reduc forall x: bitstring, y: bitstring; sdec(senc(x,y),y) = x.
+
+(* Authentication queries *) (* 定义了 4 个事件声明，每个时间携带一个 pkey 参数 *)
+event beginBparam(pkey). (* Bob 开始协议，并且使用 pkey 作为自己的公钥 *)
+event endBparam(pkey). (* Bob 结束协议，使用公钥 pk 作为参数 *)
+event beginAparam(pkey). (* Alice 开始协议，使用公钥 pk 作为参数 *)
+event endAparam(pkey). (* Alice 结束协议，使用公钥 pk 作为参数 *)
+(* 注入式认证查询 *)
+(* 查询结构：query 变量:类型; 条件 ==> 结论 *)
+(* 对于所有公钥 x，如果Bob用公钥 x 完成了协议，那么Bob必须曾经用公钥 x 开始过协议 *)
+query x: pkey; inj-event(endBparam(x)) ==> inj-event(beginBparam(x)). (* inj-event 确保事件的一对一对应关系 *)
+(* 对于所有公钥 x，如果Alice用公钥 x 完成了协议，那么Alice必须曾经用公钥 x 开始过协议 *)
+query x: pkey; inj-event(endAparam(x)) ==> inj-event(beginAparam(x)).
+
+(* Secrecy queries *)
+(* free：声明自由名称（fresh names），表示不可猜测的随机值 *)
+free secretANa, secretANb, secretBNa, secretBNb: bitstring [private]. (* [private]：初始状态下攻击者不知道这些值 *)
+(* 保密性查询 *)
+(* 检查攻击者是否能够获知这些机密数据 *)
+query attacker(secretANa); (* attacker(secretANa)：攻击者能否获得 secretANa 的值 *)
+      attacker(secretANb);
+      attacker(secretBNa);
+      attacker(secretBNb). (* 四个独立的保密性查询 *)
+
+(* Alice *)
+let processA(pkB: pkey, skA: skey) = (* 定义 Alice 进程，参数为 Bob 的公钥和 Alice 的私钥 *)
+in(c, pkX: pkey); (* 从公共信道获取一个公钥 pkX，Alice 收到他认为的 Bob 的公钥 pkX *)
+event beginBparam(pkX); (* 记录 Bob 开始了协议，用于后续注入性认证属性 *)
+new Na: bitstring; (* 创建 Alice 的随机 Nonce Na --> 用于防止重放攻击，保证新鲜性 *)
+(* 发送加密信息到公共信道 *)
+(* 用接收到的公钥 pkX 进行非对称加密 (Na, pk(skA)) *)
+(* 对应：A → B: {Na, A}_PK_B *)
+out(c, aenc((Na, pk(skA)), pkX)); 
+in(c, m: bitstring); (* 接收 Bob 的相应信息 *)
+(* 用 Alice 的私钥 skA 解密获取到的数据 m *)
+(* 使得解密后的数据的第一个分量为原来的 Alice 的 Nonce NA，第二个分量为绑定 Bob 的 Nonce 的 NX *)
+let (=Na, NX: bitstring) = adec(m, skA) in (* B → A: {Na, Nb}_PK_A *)
+(* 使用接受到的 pkX 加密 NX 发送到公共信道中 *)
+out(c, aenc(NX, pkX)); (* A → B: {Nb}_PK_B *)
+if pkX = pkB  then (* 检查通信对方是否真的是Bob *)
+event endAparam(pk(skA)); (* 记录Alice成功完成协议 *)
+(* 使用交换的Nonce作为会话密钥 *)
+out(c, senc(secretANa, Na));
+out(c, senc(secretANb, NX)).
+
+(* Bob *)
+let processB(pkA: pkey, skB: skey) =
+in(c, m: bitstring);
+let (NY: bitstring, pkY: pkey) = adec(m, skB) in
+event beginAparam(pkY);
+new Nb: bitstring;
+out(c, aenc((NY, Nb), pkY));
+in(c, m3: bitstring);
+if Nb = adec(m3, skB) then
+if pkY = pkA then
+event endBparam(pk(skB));
+out(c, senc(secretBNa, NY));
+out(c, senc(secretBNb, Nb)).
+
+(* Main *)
+process (* 主进程说明：为 Proverif 协议根节点 *)
+(* new skA: skey 生成 Alice 的新私钥 let pkA = pk(skA) 从新生成的 Alice 的私钥计算得到 Alice 的公钥 out (c, pkA) 将生成的 Alice 的新公钥发布到公共信道上 *)
+new skA: skey; let pkA = pk(skA) in out(c, pkA);
+new skB: skey; let pkB = pk(skB) in out(c, pkB);
+(* !processA(pkB, skA)：可复制的Alice进程 *)
+(* ! 表示进程可以无限次复制（多个并发会话） *)
+(* processA(pkB, skA)：用Bob的公钥和Alice的私钥启动Alice进程 *)
+( (!processA(pkB, skA)) | (!processB(pkA, skB)) )

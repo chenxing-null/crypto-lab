@@ -1,0 +1,188 @@
+(* 复核结论：原模型响应者另生成本地 sessionId，两端会话号永不相等，导致跨方认证查询必然为假；
+   本文件改为沿用发起者的 sessionId，其余逻辑未动。 *)
+(* Loops if types are ignored *)
+set ignoreTypes = false.
+
+free c: channel.
+
+type host.
+type nonce.
+type pkey.
+type skey.
+type spkey.
+type sskey.
+
+fun nonce_to_bitstring(nonce): bitstring [data,typeConverter].
+
+(* Public key encryption *)
+fun pk(skey): pkey.
+fun encrypt(bitstring, pkey): bitstring.
+reduc forall x: bitstring, y: skey; decrypt(encrypt(x,pk(y)),y) = x.
+
+(* Signatures *)
+fun spk(sskey): spkey.
+fun sign(bitstring, sskey): bitstring.
+reduc forall m: bitstring, k: sskey; getmess(sign(m,k)) = m.
+reduc forall m: bitstring, k: sskey; checksign(sign(m,k), spk(k)) = m.
+
+(* Shared key encryption *)
+fun sencrypt(bitstring,nonce): bitstring.
+reduc forall x: bitstring, y: nonce; sdecrypt(sencrypt(x,y),y) = x.
+
+(* Secrecy assumptions *)
+not attacker(new skA).
+not attacker(new skB).
+not attacker(new skS).
+
+(* 2 honest host names A and B *)
+free A, B: host.
+
+(* 修复：加强的密钥表，记录注册时间戳 *)
+table keys(host, pkey, nonce). (* (主机名, 公钥, 注册时间戳) *)
+
+(* Queries *)
+free secretANa, secretANb, secretBNa, secretBNb: bitstring [private].
+query attacker(secretANa);
+      attacker(secretANb);
+      attacker(secretBNa);
+      attacker(secretBNb).
+
+(* 修复：加强的事件系统 - 包含会话标识 *)
+event beginB(host, host, nonce). (* 发起者, 响应者, 会话ID *)
+event endB(host, host, nonce).
+event beginA(host, host, nonce). 
+event endA(host, host, nonce).
+
+(* 修复：加强的注入性查询 *)
+(* 双向认证（跨方）：发起者结束 => 响应者确实开始；响应者结束 => 发起者确实开始 *)
+query i: host, r: host, s: nonce; 
+	inj-event(endB(i,r,s)) ==> inj-event(beginA(r,i,s)).
+
+query i: host, r: host, s: nonce; 
+	inj-event(endA(r,i,s)) ==> inj-event(beginB(i,r,s)).
+
+(* 修复：Role of the initiator - 完全重写，防止反射攻击 *)
+let processInitiator(pkS: spkey, skA: skey, skB: skey) =
+	(* 生成唯一的会话标识 *)
+	new sessionId: nonce;
+	in(c, (xA: host, hostX: host));
+	
+	(* 严格身份验证 *)
+	if (xA = A || xA = B) && (hostX = A || hostX = B) && (xA <> hostX) then
+	let skxA = if xA = A then skA else skB in
+	let pkxA = pk(skxA) in
+	
+	event beginB(xA, hostX, sessionId);
+	
+	(* Message 1: 包含会话标识 *)
+	out(c, (xA, hostX, sessionId));
+	
+	(* Message 2 *)
+	in(c, ms: bitstring); 
+	let (pkX: pkey, certHost: host, =sessionId) = checksign(ms,pkS) in
+	
+	(* 验证证书一致性 *)
+	if certHost = hostX then
+		new Na: nonce;
+		(* Message 3: 包含明确的身份标识和会话ID *)
+		out(c, encrypt((sessionId, Na, xA, hostX), pkX));
+		
+		(* Message 6 *)
+		in(c, m: bitstring); 
+		let (=sessionId, =Na, =xA, =hostX, Nb: nonce, respHost: host) = decrypt(m, skxA) in
+		
+		(* 严格验证响应者身份 *)
+		if respHost = hostX then
+			(* Message 7 *)
+			out(c, encrypt((sessionId, nonce_to_bitstring(Nb)), pkX));
+			
+			(* 最终验证 *)
+			event endB(xA, hostX, sessionId);
+			out(c, sencrypt(secretANa, Na));
+			out(c, sencrypt(secretANb, Nb)).
+
+(* 修复：Role of the responder - 完全重写，防止反射攻击 *)
+let processResponder(pkS: spkey, skA: skey, skB: skey) =
+	(* 生成唯一的会话标识 *)
+	in(c, xB: host);
+	
+	(* 严格身份验证 *)
+	if xB = A || xB = B then
+	let skxB = if xB = A then skA else skB in
+	let pkxB = pk(skxB) in
+	
+	(* Message 3 *)
+	in(c, m: bitstring);
+	let (recvSessionId: nonce, NY: nonce, initHost: host, targetHost: host) = decrypt(m, skxB) in
+	
+	(* 严格验证：不能与自己通信，且必须是合法用户 *)
+	if (initHost = A || initHost = B) && (targetHost = A || targetHost = B) && 
+	   (initHost <> xB) && (targetHost = xB) then
+	   
+		event beginA(xB, initHost, recvSessionId);
+		
+		(* Message 4: 包含会话标识 *)
+		out(c, (xB, initHost, recvSessionId));
+		
+		(* Message 5 *)
+		in(c, ms: bitstring);
+		let (pkY: pkey, certHost: host, =recvSessionId) = checksign(ms,pkS) in
+		
+		(* 验证证书一致性 *)
+		if certHost = initHost then
+			new Nb: nonce;
+			(* Message 6: 包含完整的身份信息 *)
+			out(c, encrypt((recvSessionId, NY, initHost, xB, Nb, xB), pkY));
+			
+			(* Message 7 *)
+			in(c, m3: bitstring);
+			let (=recvSessionId, receivedNb: bitstring) = decrypt(m3, skxB) in
+			
+			if nonce_to_bitstring(Nb) = receivedNb then
+				(* 最终验证 *)
+				event endA(xB, initHost, recvSessionId);
+				out(c, sencrypt(secretBNa, NY));
+				out(c, sencrypt(secretBNb, Nb)).
+
+(* 修复：Server - 严格访问控制 *)
+let processS(skS: sskey) =  
+	in(c, (requester: host, target: host, sessionId: nonce));
+	
+	(* 严格验证：只服务A和B，且不能是自己请求自己 *)
+	if (requester = A || requester = B) && (target = A || target = B) && (requester <> target) then
+		get keys(=target, targetKey, timestamp: nonce) in
+		out(c, sign((targetKey, target, sessionId), skS)).
+
+(* 修复：Key registration - 完全禁用外部注册 *)
+(* 只允许预注册A和B的密钥 *)
+let processK =
+	0. (* 空进程，不允许外部注册 *)
+
+(* Main *)
+(* --- 非空真检查 --- *)
+query i: host, r: host, s: nonce; event(endB(i, r, s)).
+query i: host, r: host, s: nonce; event(endA(r, i, s)).
+
+process 
+	(* 生成注册时间戳 *)
+	new regTimestampA: nonce;
+	new regTimestampB: nonce;
+	
+	new skA: skey; let pkA = pk(skA) in out(c, pkA); 
+	insert keys(A, pkA, regTimestampA);
+	
+	new skB: skey; let pkB = pk(skB) in out(c, pkB);
+	insert keys(B, pkB, regTimestampB);
+	
+	new skS: sskey; let pkS = spk(skS) in out(c, pkS);
+	
+	(
+		(* Launch an unbounded number of sessions of the initiator *)
+		(!processInitiator(pkS, skA, skB)) | 
+		(* Launch an unbounded number of sessions of the responder *)
+		(!processResponder(pkS, skA, skB)) |
+		(* Launch an unbounded number of sessions of the server *)
+		(!processS(skS)) |
+		(* Key registration process - 禁用外部注册 *)
+		(!processK)
+	)

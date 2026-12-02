@@ -1,0 +1,101 @@
+(* 复核结论：原模型的双向认证查询成立且事件可达，本文件仅补充非空真检查。 *)
+free c: channel.
+ 
+(* Public key encryption *)
+type pkey.
+type skey.
+fun pk(skey): pkey.
+fun aenc(bitstring, pkey): bitstring.
+reduc forall x: bitstring, y: skey; adec(aenc(x, pk(y)),y) = x.
+ 
+(* Signatures - 使用不同的密钥对进行加密和签名 *)
+type spkey.
+type sskey.
+fun spk(sskey): spkey.
+fun sign(bitstring, sskey): bitstring.
+reduc forall x: bitstring, y: sskey; getmess(sign(x,y)) = x.
+reduc forall x: bitstring, y: sskey; checksign(sign(x,y), spk(y)) = x.
+ 
+(* Shared key encryption *)
+fun senc(bitstring,bitstring): bitstring.
+reduc forall x: bitstring, y: bitstring; sdec(senc(x,y),y) = x.
+ 
+(* 身份标识 *)
+free A, B: bitstring [private].
+ 
+(* 认证事件 - 修复：包含会话标识 *)
+event beginB(bitstring, bitstring, bitstring). (* initiator, responder, session_id *)
+event endB(bitstring, bitstring, bitstring).
+event beginA(bitstring, bitstring, bitstring). 
+event endA(bitstring, bitstring, bitstring).
+ 
+(* 注入性认证查询 - 修复：包含会话标识 *)
+(* 双向认证（跨方）：发起者结束 => 响应者确实开始；响应者结束 => 发起者确实开始 *)
+query i: bitstring, r: bitstring, s: bitstring; 
+      inj-event(endB(i,r,s)) ==> inj-event(beginA(r,i,s)).
+query i: bitstring, r: bitstring, s: bitstring; 
+      inj-event(endA(r,i,s)) ==> inj-event(beginB(i,r,s)).
+ 
+(* 保密性查询 *)
+free secretANa, secretANb, secretBNa, secretBNb: bitstring [private].
+query attacker(secretANa);
+      attacker(secretANb);
+      attacker(secretBNa);
+      attacker(secretBNb).
+ 
+(* 修复：Alice进程 - 添加会话标识和强身份绑定 *)
+let processA(skA: skey, pkB: pkey, sskA: sskey, spkB: spkey) =
+    new session_id: bitstring;  (* 生成唯一的会话ID *)
+    event beginB(A, B, session_id);
+    new Na: bitstring;
+    (* 发送包含会话ID的签名消息 *)
+    out(c, aenc(sign((session_id, Na, A, B), sskA), pkB));
+    in(c, m: bitstring);
+    let (signedResp: bitstring) = adec(m, skA) in
+    let (=session_id, =Na, =A, =B, Nb: bitstring, sigB: bitstring) = getmess(signedResp) in
+    (* 验证Bob的签名和会话一致性 *)
+    if checksign(signedResp, spkB) = (session_id, Na, A, B, Nb, sigB) then
+        if sigB = B then  (* 验证签名者身份 *)
+            out(c, aenc(sign((session_id, Nb), sskA), pkB));
+            event endB(A, B, session_id);
+            out(c, senc(secretANa, Na));
+            out(c, senc(secretANb, Nb)).
+ 
+(* 修复：Bob进程 - 严格的会话验证 *)
+let processB(skB: skey, pkA: pkey, sskB: sskey, spkA: spkey) =
+    in(c, m: bitstring);
+    let (signedMsg: bitstring) = adec(m, skB) in
+    let (session_id: bitstring, Na: bitstring, initiator: bitstring, responder: bitstring) = getmess(signedMsg) in
+    (* 严格验证身份和签名 *)
+    if checksign(signedMsg, spkA) = (session_id, Na, initiator, responder) then
+        if initiator = A && responder = B then  (* 明确验证双方身份 *)
+            event beginA(B, A, session_id);
+            new Nb: bitstring;
+            (* 响应包含原始会话ID和验证信息 *)
+            out(c, aenc(sign((session_id, Na, A, B, Nb, B), sskB), pkA));
+            in(c, finalMsg: bitstring);
+            let (signedFinal: bitstring) = adec(finalMsg, skB) in
+            let (=session_id, =Nb) = getmess(signedFinal) in
+            if checksign(signedFinal, spkA) = (session_id, Nb) then
+                event endA(B, A, session_id);
+                out(c, senc(secretBNa, Na));
+                out(c, senc(secretBNb, Nb)).
+ 
+(* 主进程 *)
+(* --- 非空真检查 --- *)
+query i: bitstring, r: bitstring, s: bitstring; event(endB(i, r, s)).
+query i: bitstring, r: bitstring, s: bitstring; event(endA(r, i, s)).
+
+process 
+    (* 初始化A的密钥 *)
+    new skA: skey; let pkA = pk(skA) in 
+    new sskA: sskey; let spkA = spk(sskA) in
+    out(c, pkA); out(c, spkA);
+     
+    (* 初始化B的密钥 *)  
+    new skB: skey; let pkB = pk(skB) in
+    new sskB: sskey; let spkB = spk(sskB) in
+    out(c, pkB); out(c, spkB);
+     
+    (* 运行协议进程 *)
+    ( (!processA(skA, pkB, sskA, spkB)) | (!processB(skB, pkA, sskB, spkA)) )

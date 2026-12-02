@@ -1,0 +1,96 @@
+(* Needham-Schroeder 公钥协议：证书绑定身份与公钥的修复版本
+   与课程原始 NSfix.pv 相比，修正了两处建模错误：
+   1) 原模型把 ca 与 sskCA 声明为互不相关的自由名称，checksign 永远失败，
+      所有事件都不可达，认证查询“真”是空真；
+   2) 原模型 A 的 endAparam 记录的是自己的公钥，B 的 beginAparam 记录的也是
+      自己的公钥，两侧参数含义不一致，无法表达“对对方的认证”。
+   本版本用 CA 签发 (身份, 公钥) 证书，并以会话号 sid 贯穿三段消息。 *)
+
+free c: channel.
+
+type identity.
+type pkey.
+type skey.
+fun pk(skey): pkey.
+fun aenc(bitstring, pkey): bitstring.
+reduc forall m: bitstring, k: skey; adec(aenc(m, pk(k)), k) = m.
+
+type spkey.
+type sskey.
+fun spk(sskey): spkey.
+fun sign(bitstring, sskey): bitstring.
+reduc forall m: bitstring, k: sskey; getmess(sign(m, k)) = m.
+reduc forall m: bitstring, k: sskey; checksign(sign(m, k), spk(k)) = m.
+
+
+free idA, idB: identity.
+
+(* 对称加密只用于传输会话秘密 *)
+fun senc(bitstring, bitstring): bitstring.
+reduc forall m: bitstring, k: bitstring; sdec(senc(m, k), k) = m.
+
+event beginA(identity, identity, bitstring). (* 发起者, 响应者, 会话号 *)
+event endA(identity, identity, bitstring).
+event beginB(identity, identity, bitstring).
+event endB(identity, identity, bitstring).
+
+(* 双向认证：发起者结束 ==> 响应者确实开始过；反之亦然 *)
+query i: identity, r: identity, s: bitstring;
+  inj-event(endA(i, r, s)) ==> inj-event(beginB(r, i, s)).
+query i: identity, r: identity, s: bitstring;
+  inj-event(endB(r, i, s)) ==> inj-event(beginA(i, r, s)).
+
+free secretANa, secretANb, secretBNa, secretBNb: bitstring [private].
+query attacker(secretANa);
+      attacker(secretANb);
+      attacker(secretBNa);
+      attacker(secretBNb).
+
+(* A：从信道取得 B 的证书 sign((idB,pkB),skCA)，验证身份与公钥的绑定 *)
+let processA(skA: skey, pkCA: spkey) =
+  in(c, certB: bitstring);
+  let (=idB, pkB: pkey) = checksign(certB, pkCA) in
+  new sid: bitstring;
+  new Na: bitstring;
+  event beginA(idA, idB, sid);
+  out(c, aenc((sid, Na, idA, idB), pkB));
+  in(c, m: bitstring);
+  let (sid2: bitstring, Na2: bitstring, Nb: bitstring,
+       idB2: identity, idA2: identity) = adec(m, skA) in
+  if sid2 = sid && Na2 = Na && idB2 = idB && idA2 = idA then
+    out(c, aenc((sid, Nb), pkB));
+    event endA(idA, idB, sid);
+    out(c, senc(secretANa, Na));
+    out(c, senc(secretANb, Nb)).
+
+(* B：取得 A 的证书 *)
+let processB(skB: skey, pkCA: spkey) =
+  in(c, certA: bitstring);
+  let (=idA, pkA: pkey) = checksign(certA, pkCA) in
+  in(c, m1: bitstring);
+  let (sid: bitstring, Na: bitstring,
+       idA1: identity, idB1: identity) = adec(m1, skB) in
+  if idA1 = idA && idB1 = idB then
+    event beginB(idB, idA, sid);   (* 响应者视角：(响应者, 发起者, 会话号) *)
+    new Nb: bitstring;
+    out(c, aenc((sid, Na, Nb, idB, idA), pkA));
+    in(c, m3: bitstring);
+    let (sid3: bitstring, Nb3: bitstring) = adec(m3, skB) in
+    if sid3 = sid && Nb3 = Nb then
+      event endB(idB, idA, sid);
+      out(c, senc(secretBNa, Na));
+      out(c, senc(secretBNb, Nb)).
+
+(* --- 非空真检查 --- *)
+query i: identity, r: identity, s: bitstring; event(endA(i, r, s)).
+query i: identity, r: identity, s: bitstring; event(endB(r, i, s)).
+
+process
+  new skCA: sskey;
+  let pkCA = spk(skCA) in
+  out(c, pkCA);
+  new skA: skey; let pkA = pk(skA) in
+  new skB: skey; let pkB = pk(skB) in
+  out(c, sign((idA, pkA), skCA));
+  out(c, sign((idB, pkB), skCA));
+  ( (!processA(skA, pkCA)) | (!processB(skB, pkCA)) )

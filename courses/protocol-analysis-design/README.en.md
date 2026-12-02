@@ -11,7 +11,7 @@ This directory hosts the experiments of the course. The layout follows [Cryptogr
 
 | # | Experiment | Topic | Status |
 |---|------------|-------|--------|
-| — | to be added | — | ⬜ |
+| 01 | [Needham-Schroeder public-key protocol](01-needham-schroeder-proverif/README.en.md) | ProVerif analysis, MITM, re-check of authentication and secrecy | ✅ done |
 
 ## Planned layout
 

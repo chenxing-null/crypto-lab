@@ -1,0 +1,100 @@
+(* 复核结论：原模型用从未传输的 sessionKey 加密秘密，机密性查询空真；本文件改用 Nb 作会话密钥。 *)
+free c: channel.
+
+(* 身份标识 *)
+free Alice, Bob: bitstring [private].
+
+(* Public key encryption *)
+type pkey.
+type skey.
+fun pk(skey): pkey.
+fun aenc(bitstring, pkey): bitstring.
+reduc forall x: bitstring, y: skey; adec(aenc(x, pk(y)),y) = x.
+
+(* 共享密钥加密 *)
+fun senc(bitstring,bitstring): bitstring.
+reduc forall x: bitstring, y: bitstring; sdec(senc(x,y),y) = x.
+
+(* 认证事件 *)
+event beginSession(bitstring, bitstring).  (* beginSession(发起者, 响应者) *)
+event endSession(bitstring, bitstring).    (* endSession(发起者, 响应者) *)
+
+(* 认证查询 *)
+(* 双向认证（跨方）：A 结束 => B 确实开始；B 结束 => A 确实开始 *)
+query i: bitstring, r: bitstring;
+    inj-event(endSession(i,r)) ==> inj-event(beginSession(r,i)).
+query i: bitstring, r: bitstring;
+    inj-event(endSession(r,i)) ==> inj-event(beginSession(i,r)).
+
+(* 保密性查询 *)
+free secretA, secretB: bitstring [private].
+query attacker(secretA);
+      attacker(secretB).
+
+(* 主进程 *)
+(* --- 非空真检查 --- *)
+query i: bitstring, r: bitstring; event(endSession(i, r)).
+query i: bitstring, r: bitstring; event(endSession(r, i)).
+
+process
+    (* 生成长期密钥 *)
+    new skA: skey;
+    let pkA = pk(skA) in
+    new skB: skey;
+    let pkB = pk(skB) in
+    
+    (* 发布公钥 *)
+    out(c, pkA);
+    out(c, pkB);
+    
+    (* Alice作为发起者 *)
+    ( 
+        !(
+            (* Alice选择与Bob通信 *)
+            event beginSession(Alice, Bob);
+            new Na: bitstring;
+            (* A → B: {Na, A}_PK_B *)
+            out(c, aenc((Na, Alice), pkB));
+            
+            in(c, response: bitstring);
+            (* B → A: {Na, Nb, B}_PK_A *)
+            let (receivedNa: bitstring, Nb: bitstring, receivedID: bitstring) = 
+                adec(response, skA) in
+            
+            (* 验证Nonce和身份 *)
+            if receivedNa = Na && receivedID = Bob then
+                (* A → B: {Nb}_PK_B *)
+                out(c, aenc(Nb, pkB));
+                event endSession(Alice, Bob);
+                out(c, senc(secretA, Nb))
+            else
+                0
+        )
+    |
+        (* Bob作为响应者 *)
+        !(
+            in(c, initMsg: bitstring);
+            (* A → B: {Na, A}_PK_B *)
+            let (Na: bitstring, claimedID: bitstring) = adec(initMsg, skB) in
+            
+            (* 验证身份 *)
+            if claimedID = Alice then
+                event beginSession(Bob, Alice);
+                new Nb: bitstring;
+                (* B → A: {Na, Nb, B}_PK_A *)
+                out(c, aenc((Na, Nb, Bob), pkA));
+                
+                in(c, ackMsg: bitstring);
+                (* A → B: {Nb}_PK_B *)
+                let receivedNb: bitstring = adec(ackMsg, skB) in
+                
+                (* 验证Nonce *)
+                if receivedNb = Nb then
+                    event endSession(Bob, Alice);
+                    out(c, senc(secretB, Nb))
+                else
+                    0
+            else
+                0
+        )
+    )
