@@ -56,6 +56,8 @@ $env:OPENSSL_MODULES = $PWD
 
 1 KB 小文件则相反：并行化（约 1.4–1.8 ms）远慢于 AES-NI（约 1 μs）。详见[报告](report/report.md)。
 
+> 表中未标注 -O2/-O3 的行为 -O0 构建。
+
 ## 已修复的两个正确性缺陷
 
 CTR 加解密互为逆运算，"能解回原文"不等于符合 AES 标准。Provider 化后与 OpenSSL 比密文，发现并修复：

@@ -56,6 +56,8 @@ $env:OPENSSL_MODULES = $PWD
 
 For a 1 KB input the picture flips: parallel variants take 1.4–1.8 ms while plain AES-NI takes about 1 µs. See the [report](report/report.md) (Chinese).
 
+> Rows without an explicit -O2/-O3 label were built with -O0.
+
 ## Two correctness bugs fixed
 
 CTR encryption and decryption are the same operation, so "it decrypts back" does not prove compliance with AES. Comparing ciphertexts against OpenSSL uncovered:

@@ -108,6 +108,9 @@ openssl speed -elapsed -provider default -provider aesctr_ni -evp AES-128-CTR-NI
 
 结论：小文件下 **硬件加速 ≫ 编译优化 ≫ 不优化 ≫ 复合优化 > 并行化**；1 KB 只有 16 个 AES 块，并行度不足以摊薄开销。
 
+> 注：表中未标注 -O2 / -O3 的列均为 **-O0** 构建（AES-NI 列同样是 -O0）；开启优化后的数字见对应的 + -O2 / + -O3 行。第 5.2 节的 Provider 基准使用 -O3 构建，因此绝对吞吐更高。
+
+
 ### 6.2 大文件吞吐（MB/s）
 
 | 配置 | 1 MB | 10 MB | 100 MB | 1 GB |
@@ -127,6 +130,9 @@ openssl speed -elapsed -provider default -provider aesctr_ni -evp AES-128-CTR-NI
 2. **并行只在足够大时才划算**：AES-NI + OpenMP 在 1 MB 时只有 680 MB/s（远低于纯 AES-NI 的 9.5 GB/s），到 100 MB 才反超，1 GB 达到 18.3 GB/s；
 3. 软件实现的 OpenMP 提升约 8 倍（37.5 → 311 MB/s），符合 16 线程的预期；
 4. 自研 AES-NI + OpenMP（18.3 GB/s）略高于 OpenSSL + OpenMP（15.3 GB/s）。
+
+> 注：表中未标注 -O2 / -O3 的列均为 **-O0** 构建（AES-NI 列同样是 -O0）；开启优化后的数字见对应的 + -O2 / + -O3 行。第 5.2 节的 Provider 基准使用 -O3 构建，因此绝对吞吐更高。
+
 
 ### 6.3 图形化分析
 
