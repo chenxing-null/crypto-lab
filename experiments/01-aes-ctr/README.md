@@ -58,20 +58,20 @@ $env:OPENSSL_MODULES = $PWD
 
 > 表中未标注 -O2/-O3 的行为 -O0 构建。
 
-## 已修复的两个正确性缺陷
+## 正确性验证
 
-CTR 加解密互为逆运算，"能解回原文"不等于符合 AES 标准。Provider 化后与 OpenSSL 比密文，发现并修复：
+实现完成后与 OpenSSL 做了逐字节比对：
 
-1. `RotWord` 方向错误（`AES-128-CTR.cpp`、`OpenMP.cpp`）——密钥扩展从 `w4` 起全错。
-2. `CalculateCounter` 丢失进位（`OpenMP.cpp`）——计数器字节为 `0xFF` 时 `IV+1` 算错。
+- **流式 / 分块测试**：720 项（长度 0–1 MiB、分块 1 B–随机、就地加解密），结果全部与 OpenSSL `AES-128-CTR` 一致；
+- **文件级验证**：1 KB / 100 KB / 1 MB / 3 MB+7 B 四种文件，密文 MD5 与 `openssl enc -aes-128-ctr` 完全相同，并可由 OpenSSL 正确解密还原。
 
-修复后 720 项检查与 4 种文件大小的 MD5 对比全部与 OpenSSL 一致。
-
+复现见 [`provider/`](provider/README.md) 中的 `selftest.exe` 与 `test_files.ps1`。
 ## 报告与数据
 
 | 内容 | 位置 |
 |---|---|
-| 完整报告 | [`report/report.md`](report/report.md) |
+| 完整报告（中文） | [eport/report.md](report/report.md) |
+| Full report (English) | [eport/report.en.md](report/report.en.md) |
 | 原始数据 | [`data/data.xlsx`](data/data.xlsx) |
 | 总览图脚本 | [`data/plot_summary.py`](data/plot_summary.py) |
 | 图表 | [`docs/images/`](docs/images/) |

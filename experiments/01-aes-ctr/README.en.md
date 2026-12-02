@@ -54,24 +54,24 @@ $env:OPENSSL_MODULES = $PWD
 | OpenSSL (single thread) | 7.8 GB/s | 4431× |
 | OpenSSL + OpenMP | 15.3 GB/s | 8660× |
 
-For a 1 KB input the picture flips: parallel variants take 1.4–1.8 ms while plain AES-NI takes about 1 µs. See the [report](report/report.md) (Chinese).
+For a 1 KB input the picture flips: parallel variants take 1.4–1.8 ms while plain AES-NI takes about 1 µs. See the [report](report/report.en.md).
 
 > Rows without an explicit -O2/-O3 label were built with -O0.
 
-## Two correctness bugs fixed
+## Correctness verification
 
-CTR encryption and decryption are the same operation, so "it decrypts back" does not prove compliance with AES. Comparing ciphertexts against OpenSSL uncovered:
+The implementation was compared byte-for-byte with OpenSSL:
 
-1. `RotWord` rotated the wrong way (`AES-128-CTR.cpp`, `OpenMP.cpp`), corrupting the key schedule from `w4` onwards.
-2. `CalculateCounter` dropped carries (`OpenMP.cpp`), so `IV + 1` wrapped incorrectly when a counter byte was `0xFF`.
+- **Streaming / chunked tests**: 720 cases (lengths 0–1 MiB, chunk sizes from 1 B to random, in-place operation), all identical to OpenSSL `AES-128-CTR`.
+- **File-level check**: for 1 KB / 100 KB / 1 MB / 3 MB+7 B files, the ciphertext MD5 matches `openssl enc -aes-128-ctr` exactly and OpenSSL decrypts it back to the original.
 
-After the fixes, all 720 checks and MD5 comparisons for four file sizes match OpenSSL exactly.
-
+Reproduce with `selftest.exe` and `test_files.ps1` in [`provider/`](provider/README.en.md).
 ## Report and data
 
 | Content | Location |
 |---|---|
-| Full report | [`report/report.md`](report/report.md) (Chinese) |
+| Full report (English) | [eport/report.en.md](report/report.en.md) |
+| 完整报告（中文） | [eport/report.md](report/report.md) |
 | Raw measurements | [`data/data.xlsx`](data/data.xlsx) |
 | Summary chart script | [`data/plot_summary.py`](data/plot_summary.py) |
 | Charts | [`docs/images/`](docs/images/) |

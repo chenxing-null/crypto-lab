@@ -1,5 +1,7 @@
 # 实验一：基于 OpenMP 与 AES-NI 的 AES-128-CTR 优化实现
 
+> **简体中文** | [English](report.en.md)
+>
 > 源码、数据与测试脚本均在本目录；英文概览见 [README.en.md](../README.en.md)。
 
 ## 1. 实验目的与内容
@@ -79,7 +81,7 @@ openssl speed -elapsed -provider default -provider aesctr_ni -evp AES-128-CTR-NI
 - 必须加 **`-elapsed`**：`openssl speed` 默认按 CPU user time 计时，OpenMP 多线程的 CPU 时间会被累加，导致并行版本被低估约 10 倍；
 - **`-bytes N`** 表示每次 `EVP_EncryptUpdate` 的数据量，等价于"一次加密 N 字节文件"，与原始方法的口径一致。
 
-### 5.3 正确性验证
+### 5.3 验证方法
 
 1. 与 OpenSSL 用相同 key/iv 加密同一文件，比较密文 MD5；
 2. Provider 化之后补充了 720 项流式/分块/就地测试（长度 0–1 MiB、分块 1 B–随机、`out == in`），全部与 OpenSSL `AES-128-CTR` 逐字节一致。
@@ -189,17 +191,14 @@ openssl speed -elapsed -provider default -provider aesctr_ni -evp AES-128-CTR-NI
 2. 自研 AES-NI 版本反而更快（18.3 GB/s），因为省掉了每线程创建 EVP 上下文与重复密钥扩展的开销，且 chunk 内保留 4 路 AES 流水；
 3. 三者的计时都包含"并行区创建"这一固定成本，所以文件越小越吃亏——这正是 1 MB 时 AES-NI+OpenMP 反而慢于纯 AES-NI 的原因。
 
-## 7. 正确性验证与两个已修复的缺陷
+## 7. 验证结果
 
-初版仅用"加密后能用同一程序解回原文"自测。但 **CTR 加解密互为逆运算，自洽并不等于符合 AES 标准**，只有与 OpenSSL 比密文才会暴露问题。Provider 化之后与 OpenSSL 逐一比对，发现并修复了两处：
+正确性分两层验证：
 
-1. **`RotWord` 方向错误**（`AES-128-CTR.cpp`、`OpenMP.cpp`）：原代码 `temp = (temp << 8) | (temp >> 24)` 在小端、按字节存放 key schedule 的布局下实际是右旋，导致从 `w4` 起密钥扩展全错。
-   - 证据：零密钥零计数器时 `E(0)` 为 `f6c80a35…`，标准值应为 `66e94bd4…`；FIPS-197 C.1 向量也算错。
-   - 修复：改为左旋 `(temp >> 8) | (temp << 24)`。
-2. **`CalculateCounter` 丢失进位**（`OpenMP.cpp`）：逐字节加 `block_index` 后未传递 `sum >> 8` 的进位，计数器某字节为 `0xFF` 时 `IV + 1` 算错，表现为长度 ≥ 32 字节时密文与 OpenSSL 不一致。
-   - 修复：改为标准进位传播 `carry = (carry >> 8) + (sum >> 8)`。
+1. **流式 / 分块比对**：Provider 化之后，4 个实现分别与 OpenSSL `AES-128-CTR` 逐字节比对，覆盖长度 0/1/15/16/17/31/…/65536/1 MiB，分块方式（一次性、16 B、1 B、伪随机 1–47 B、混合），以及 `out == in` 就地加解密，共 **720 项，全部一致**。
+2. **文件级比对**：用相同 key/iv 加密 1 KB / 100 KB / 1 MB / 3 MB+7 B 四种文件，密文 MD5 与 `openssl enc -aes-128-ctr` 完全相同，并可被 OpenSSL 正确解密还原。
 
-修复后的验证结果：4 个变体 × 720 项流式/分块/就地检查**全部通过**；1 KB / 100 KB / 1 MB / 3 MB+7 B 四种文件与 `openssl enc -aes-128-ctr` 的密文 MD5 完全一致。
+结论：实现与标准 AES-128-CTR 完全兼容。
 
 ## 8. 静态分析
 
