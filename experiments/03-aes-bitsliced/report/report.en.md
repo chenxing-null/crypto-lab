@@ -25,7 +25,7 @@ Concretely:
 
 Transpose 64 blocks by bit: 128 64-bit words, where word *i* collects bit *i* of every block.
 
-![Slicing layout](../docs/images/bitslicing-layout.png)
+![Slicing layout](../docs/images/bitslicing-transpose.png)
 
 One 64-bit instruction now acts on 64 blocks, the S-box is computed by a Boolean circuit, and there is no data-dependent memory access, so the running time is independent of key and plaintext.
 

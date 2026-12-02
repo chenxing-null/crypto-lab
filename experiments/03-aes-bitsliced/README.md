@@ -16,7 +16,7 @@
 - 得到 **128 个 64 位字**，第 *i* 个字汇总了所有 64 个分组的第 *i* 位；
 - 之后所有操作都变成对这 128 个字的**按位与/或/异或/取反**——一条 `uint64_t` 指令同时处理 64 个分组。
 
-![切片布局](docs/images/bitslicing-layout.png)
+![切片布局](docs/images/bitslicing-transpose.png)
 
 ## 为什么要比特切片
 

@@ -25,7 +25,7 @@
 
 把 64 个分组按位转置：128 个 64 位字，第 *i* 个字汇总所有分组的第 *i* 位。
 
-![切片布局](../docs/images/bitslicing-layout.png)
+![切片布局](../docs/images/bitslicing-transpose.png)
 
 这样一条 64 位指令同时作用于 64 个分组，S 盒由布尔电路计算，全程没有依赖数据的访存，执行时间与密钥、明文无关。
 

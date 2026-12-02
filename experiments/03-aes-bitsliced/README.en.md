@@ -16,7 +16,7 @@ A normal AES implementation handles one 128-bit block at a time and performs the
 - the result is **128 64-bit words**; word *i* collects bit *i* of all 64 blocks;
 - every operation becomes bitwise AND/OR/XOR/NOT on those words — one `uint64_t` instruction handles 64 blocks at once.
 
-![Slicing layout](docs/images/bitslicing-layout.png)
+![Slicing layout](docs/images/bitslicing-transpose.png)
 
 ## Why it matters
 

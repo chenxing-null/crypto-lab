@@ -3,7 +3,7 @@
 
 Reads  : ../data/data.xlsx
 Writes : ../docs/images/overview.png
-         ../docs/images/bitslicing-layout.png
+         ../docs/images/bitslicing-transpose.png
 
 Requires: pip install -r requirements.txt (matplotlib, openpyxl, numpy)
 """
@@ -112,7 +112,7 @@ def plot_layout():
     fig.suptitle("Bit-slicing = transpose  (simplified: 4 blocks x 8 bits; "
                  "the implementation uses 64 blocks x 128 bits)", fontsize=10)
     fig.tight_layout(rect=(0, 0, 1, 0.92))
-    out = os.path.join(IMG, "bitslicing-layout.png")
+    out = os.path.join(IMG, "bitslicing-transpose.png")
     fig.savefig(out)
     print("saved:", out)
 
