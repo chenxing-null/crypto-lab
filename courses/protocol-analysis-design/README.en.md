@@ -14,6 +14,12 @@ This directory hosts the experiments of the course. The course is centred on for
 | 01 | [Needham-Schroeder public-key protocol](01-needham-schroeder-proverif/README.en.md) | ProVerif analysis, MITM, re-check of authentication and secrecy | ✅ done |
 | 02 | [TLS handshake](02-tls-handshake-proverif/README.en.md) | MITM, mutual authentication, forward secrecy, RoR | ✅ done |
 
+## Prerequisites
+
+- [ProVerif 2.05](https://bblanche.gitlabpages.inria.fr/proverif/): the Windows binary package works out of the box;
+- PowerShell 5.1 or later;
+- inside any experiment directory, run `.\verify.ps1` to re-run all of its models and check the expectations.
+
 ## Planned layout
 
 Each experiment follows the needs of this course (formal verification, no performance benchmarks):

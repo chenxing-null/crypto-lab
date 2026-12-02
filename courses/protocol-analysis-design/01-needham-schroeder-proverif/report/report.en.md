@@ -6,6 +6,13 @@
 > found by the tool, and what it actually takes to fix it.
 > All screenshots come from actual runs; terminal captures from the experiment are in the appendix.
 
+## Environment
+
+- OS: Windows 11
+- Tool: ProVerif 2.05 (official Windows binary package; `proverif --help` prints the version)
+- Scripting: PowerShell 5.1; all models are re-run through [`verify.ps1`](../verify.ps1)
+- Figures: Python 3.12 + matplotlib (dependencies in [`requirements.txt`](../../../../requirements.txt) at the repository root)
+
 ## 1. Goals
 
 1. Install ProVerif and learn its basic workflow;
@@ -363,6 +370,12 @@ Step 6 is the easiest to skip: with the wrong query, the tool happily reports "a
 - the model covers protocol logic, not implementations (padding, timing, side channels);
 - unbounded verification in ProVerif relies on approximations; conclusions hold "in the model";
 - the choice of event parameters directly affects how results can be interpreted.
+
+## References
+
+- R. M. Needham, M. D. Schroeder. *Using Encryption for Authentication in Large Networks of Computers.* Communications of the ACM, 1978.
+- G. Lowe. *An Attack on the Needham-Schroeder Public-Key Authentication Protocol.* Information Processing Letters, 1995.
+- B. Blanchet, V. Cheval, M. Sylvestre. *ProVerif 2.05 Manual.* <https://bblanche.gitlabpages.inria.fr/proverif/manual.pdf>
 
 ## Appendix: experiment screenshots
 

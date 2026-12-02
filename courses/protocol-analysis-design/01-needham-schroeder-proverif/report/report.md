@@ -6,6 +6,13 @@
 > 由工具找出攻击，最后分析“怎样修才算修好”。
 > 文中截图均来自实际运行输出，实验过程中的终端截图见附录。
 
+## 实验环境
+
+- 操作系统：Windows 11
+- 形式化工具：ProVerif 2.05（官方 Windows 二进制包，`proverif --help` 可查看版本）
+- 脚本：PowerShell 5.1；模型统一通过 [`verify.ps1`](../verify.ps1) 复跑
+- 图表：Python 3.12 + matplotlib（依赖见仓库根目录 [`requirements.txt`](../../../../requirements.txt)）
+
 ## 1. 实验目的
 
 1. 掌握 ProVerif 的安装与基本用法；
@@ -356,6 +363,12 @@ out(c, senc(secretA, sessionKey))
 - 模型只覆盖协议逻辑，不覆盖实现（填充、时序、侧信道）；
 - ProVerif 的无界验证依赖一定的近似，结论是“在模型下成立”；
 - 事件参数的选择会直接影响结论的解释，需要结合协议语义来读。
+
+## 参考资料
+
+- R. M. Needham, M. D. Schroeder. *Using Encryption for Authentication in Large Networks of Computers.* Communications of the ACM, 1978.
+- G. Lowe. *An Attack on the Needham-Schroeder Public-Key Authentication Protocol.* Information Processing Letters, 1995.
+- B. Blanchet, V. Cheval, M. Sylvestre. *ProVerif 2.05 Manual.* <https://bblanche.gitlabpages.inria.fr/proverif/manual.pdf>
 
 ## 附录：实验过程截图
 

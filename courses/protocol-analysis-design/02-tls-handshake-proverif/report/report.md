@@ -6,6 +6,13 @@
 > 最后把安全目标推进到前向保密与 RoR（真实密钥 / 随机值不可区分）。
 > 文中截图均来自实际运行输出，过程截图见附录。
 
+## 实验环境
+
+- 操作系统：Windows 11
+- 形式化工具：ProVerif 2.05（官方 Windows 二进制包，`proverif --help` 可查看版本）
+- 脚本：PowerShell 5.1；模型统一通过 [`verify.ps1`](../verify.ps1) 复跑
+- 图表：Python 3.12 + matplotlib（依赖见仓库根目录 [`requirements.txt`](../../../../requirements.txt)）
+
 ## 1. 实验目的
 
 1. 用 ProVerif 对简化的 TLS 握手协议做形式化安全分析；
@@ -65,6 +72,12 @@ out(c, choice[k, rand])
 - 客户端验签、取出 `k`，用 `k` 加密秘密 `s`。
 
 安全性取决于两件事：**`pkX` 到底是谁的**，以及**客户端是否校验签名里的内容**。
+
+### 3.1 与真实 TLS 的差异
+
+真实 TLS 1.3 与本模型的主要差别：密钥由 (EC)DHE 协商，而不是服务器生成后签名传输；签名覆盖握手
+transcript；最后由 Finished 消息校验 transcript；记录层使用 AEAD 加密。本实验只保留
+“认证绑定 + 会话密钥 + 新鲜性”这条主线，因此模型是简化版，结论也只针对这条主线。
 
 ## 4. 建模
 
@@ -227,6 +240,12 @@ RESULT Observational equivalence cannot be proved.
    真实与随机；nonce 同时解决了重放和 RoR；
 5. 形式化工具也有边界：`phase` 把“泄露后不再有新会话”写进了模型，`choice` 不能与普通查询混用，
    这些都需要在解读结论时说明。
+
+## 参考资料
+
+- E. Rescorla. *The Transport Layer Security (TLS) Protocol Version 1.3.* RFC 8446, 2018.
+- B. Blanchet, V. Cheval, M. Sylvestre. *ProVerif 2.05 Manual.* <https://bblanche.gitlabpages.inria.fr/proverif/manual.pdf>
+- G. Lowe. *An Attack on the Needham-Schroeder Public-Key Authentication Protocol.* Information Processing Letters, 1995.
 
 ## 附录：实验过程截图
 
